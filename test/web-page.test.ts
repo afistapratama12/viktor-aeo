@@ -278,6 +278,13 @@ describe("example report on the idle page", () => {
   });
 });
 
+describe("example preview fonts", () => {
+  it("adds the fonts even when the example frame loaded before app.js ran", () => {
+    expect(appJs).toMatch(/exampleFrame\.addEventListener\("load", exampleFonts\);\s*\/\/[^\n]*\n\s*exampleFonts\(\);/);
+    expect(appJs).toMatch(/doc\.URL !== "about:blank"/);
+  });
+});
+
 describe("429 countdown", () => {
   it("disables Retry until the wait is over and announces start and end only", () => {
     expect(appJs).toMatch(/retry\.disabled = left > 0;/);

@@ -389,13 +389,17 @@ function fitExample() {
 
 const exampleFrame = /** @type {HTMLIFrameElement | null} */ (document.getElementById("example-frame"));
 if (exampleFrame) {
-  exampleFrame.addEventListener("load", () => {
+  const exampleFonts = () => {
     try {
-      addFonts(exampleFrame.contentDocument);
+      const doc = exampleFrame.contentDocument;
+      if (doc && doc.URL !== "about:blank") addFonts(doc);
     } catch {
       /* not same-origin: keep system fonts */
     }
-  });
+  };
+  exampleFrame.addEventListener("load", exampleFonts);
+  // From a fast CDN the frame can finish loading before this module runs, so the load event is missed.
+  exampleFonts();
   fitExample();
   window.addEventListener("resize", fitExample);
 }
