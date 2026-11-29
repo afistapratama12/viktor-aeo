@@ -64,7 +64,7 @@ export const KEY_PAGES: { role: Exclude<PageRole, "home">; path: RegExp; text: R
   },
   {
     role: "contact",
-    path: keyPath("contact|contact-us|kontak|hubungi"),
+    path: keyPath("(?:contact|kontak|hubungi)(?:-[a-z0-9-]+)?"), // contact, contact-sales, contact-us, kontak-kami, hubungi-kami…
     text: keyText(String.raw`contact|contact us|contact sales|contact support|get in touch|kontak|kontak kami|hubungi|hubungi kami`),
   },
   {

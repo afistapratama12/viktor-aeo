@@ -115,11 +115,46 @@ describe("docs-faq: documentation sites evaluate home as docs", () => {
   });
 });
 
-describe("known limitation (spec as written)", () => {
-  it("a blog whose home links 'Sponsor & subscribe' has a CTA_PATTERN match → commercial signal → not na", () => {
-    const o = "https://simonwillison.net";
-    const sm = urlset(o, ["/2025/Mar/17/docs/", "/2024/Dec/1/x/"]);
-    const out = pricingNextStep.run(ctx({ origin: o, pages: [home(`<p>$3/million input</p><a href="https://github.com/sponsors/simonw/">Sponsor &amp; subscribe</a>`)], sitemap: sm }));
-    expect(out.status).toBe("partial");
+describe("N/A gate: only same-site CTAs (or buttons) count as commercial", () => {
+  const o = "https://simonwillison.net";
+  const blogMap = urlset(o, ["/2025/Mar/17/docs/", "/2024/Dec/1/x/"]);
+  const blog = (body: string) => ctx({ origin: o, pages: [home(`<p>$3/million input</p>${body}`)], sitemap: blogMap });
+
+  it("blog + off-site CTA ('Sponsor & subscribe' → github.com) → na", () => {
+    const out = pricingNextStep.run(blog(`<a href="https://github.com/sponsors/simonw/">Sponsor &amp; subscribe</a>`));
+    expect(out.status).toBe("na");
+    expect(out.evidence[0]).toBe("blog site (100% dated sitemap URLs, no offers or CTA) — pricing not applicable");
+  });
+
+  it("blog + same-domain CTA (relative or sister subdomain) → not na, with the reason in evidence", () => {
+    const a = pricingNextStep.run(blog(`<a href="/signup">Start free</a>`));
+    expect(a.status).toBe("partial");
+    expect(a.evidence).toContain('blog-shaped site (100% dated sitemap URLs), but home CTA "Start free" → /signup — pricing still applies');
+    const b = pricingNextStep.run(blog(`<a href="https://app.simonwillison.net/join">Sign up</a>`));
+    expect(b.status).toBe("partial");
+    expect(b.evidence.at(-1)).toBe('blog-shaped site (100% dated sitemap URLs), but home CTA "Sign up" → https://app.simonwillison.net/join — pricing still applies');
+  });
+
+  it("a <button> or submit CTA blocks na", () => {
+    expect(pricingNextStep.run(blog(`<button>Subscribe</button>`)).evidence.at(-1)).toBe('blog-shaped site (100% dated sitemap URLs), but home CTA button "Subscribe" — pricing still applies');
+    expect(pricingNextStep.run(blog(`<form><input type="submit" value="Sign up"></form>`)).status).toBe("partial");
+  });
+
+  it("a pricing page or Offer JSON-LD blocking na is explained too", () => {
+    const gov = "https://www.example.gov";
+    const p = pricingNextStep.run(ctx({ origin: gov, pages: [home(""), { role: "pricing", path: "/fees", html: html("<p>Fee $25</p>") }] }));
+    expect(p.status).toBe("pass");
+    expect(p.evidence.at(-1)).toBe(`non-commercial site (.gov), but pricing page ${gov}/fees — pricing still applies`);
+    const l = pricingNextStep.run(ctx({ origin: gov, pages: [home("", ld({ "@type": "GovernmentService", offers: { "@type": "Offer", price: "25" } }))] }));
+    expect(l.status).toBe("fail");
+    expect(l.evidence.at(-1)).toBe("non-commercial site (.gov), but JSON-LD Offer — pricing still applies");
+  });
+
+  it("commercial site with only an off-site CTA and no non-commercial signal → unchanged partial/fail, no extra line", () => {
+    const off = `<a href="https://app.othervendor.com/signup">Get started</a>`;
+    const a = pricingNextStep.run(ctx({ origin: "https://acme.test", pages: [home(off)] }));
+    expect(a.status).toBe("partial");
+    expect(a.evidence).toEqual(["no pricing page linked from home", 'home CTA: "Get started"']);
+    expect(pricingNextStep.run(ctx({ origin: "https://acme.test", pages: [home(`<a href="https://github.com/acme">GitHub</a>`)] })).status).toBe("fail");
   });
 });

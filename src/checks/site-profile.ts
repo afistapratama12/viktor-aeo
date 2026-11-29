@@ -7,7 +7,8 @@
  * Price text alone is NOT a commercial signal (blogs quote prices).
  */
 import type { AuditContext } from "../types.js";
-import { isDatedPath } from "./key-pages.js";
+import { CTA_PATTERN } from "../constants.js";
+import { isDatedPath, registrableDomain } from "./key-pages.js";
 import { sitemapLocs } from "./sitemap.js";
 import { htmlPages, ldBlocks, walkJson } from "./util.js";
 
@@ -46,13 +47,48 @@ export function nonCommercialTld(hostname: string): string | null {
   return m ? `.${m[1]}` : null;
 }
 
-/** Commercial signals; empty = none. */
-export function commercialSignals(ctx: AuditContext, findCta: (doc: Document) => string | null): string[] {
+/**
+ * Home CTA that counts as a commercial signal for the N/A gate: a <button>/submit input, or a link whose
+ * target stays on the site's registrable domain (relative, same host, sister subdomain). Off-site links
+ * ("Sponsor & subscribe" → github.com/sponsors/…) don't count. Pure; used ONLY by the N/A gate.
+ */
+export function sameSiteCta(ctx: AuditContext): string | null {
+  const base = ctx.home.finalUrl || ctx.site.origin;
+  let site: string;
+  try {
+    site = registrableDomain(new URL(base).hostname);
+  } catch {
+    return null;
+  }
+  const doc = ctx.home.document;
+  for (const el of Array.from(doc.querySelectorAll("a, button, input[type=submit], input[type=button]"))) {
+    const tag = el.tagName.toUpperCase();
+    const t = ((tag === "INPUT" ? el.getAttribute("value") : el.textContent) ?? "").replace(/\s+/g, " ").trim();
+    if (!t || !CTA_PATTERN.test(t)) continue;
+    if (tag !== "A") return `home CTA ${tag === "BUTTON" ? "button" : "submit"} "${t}"`;
+    const href = (el.getAttribute("href") ?? "").trim();
+    if (!href || href.startsWith("#") || /^javascript:/i.test(href)) return `home CTA "${t}" (same page)`;
+    let u: URL;
+    try {
+      u = new URL(href, base);
+    } catch {
+      continue;
+    }
+    if (u.protocol !== "http:" && u.protocol !== "https:") continue;
+    if (registrableDomain(u.hostname) !== site) continue;
+    const shown = u.origin === new URL(base).origin ? u.pathname + u.search : u.href;
+    return `home CTA "${t}" → ${shown}`;
+  }
+  return null;
+}
+
+/** Commercial signals for the N/A gate; empty = none. Price text alone is not one. */
+export function commercialSignals(ctx: AuditContext): string[] {
   const out: string[] = [];
   const pricing = ctx.pages.find((p) => p.role === "pricing");
   if (pricing) out.push(`pricing page ${pricing.finalUrl || pricing.url}`);
-  const cta = findCta(ctx.home.document);
-  if (cta) out.push(`home CTA "${cta}"`);
+  const cta = sameSiteCta(ctx);
+  if (cta) out.push(cta);
   const types = ldTypesDeep(htmlPages(ctx));
   const ld = COMMERCIAL_LD.filter((t) => types.has(t));
   if (ld.length) out.push(`JSON-LD ${ld.join("/")}`);

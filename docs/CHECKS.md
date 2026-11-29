@@ -124,7 +124,8 @@ Weights/titles are in `CHECKS` (constants.ts). Status rules:
 
 - `pricing-next-step` is **na** only when BOTH hold. (a) No commercial signal: no pricing key page (including a failed one), no `CTA_PATTERN` link/button on home, and no JSON-LD Offer/AggregateOffer/Product/SoftwareApplication on any fetched page (nested included). Price text on home alone is not a commercial signal. (b) A non-commercial signal: TLD .gov/.edu/.mil/.go.id/.ac.id (or .gov.xx/.edu.xx/.ac.xx), JSON-LD GovernmentOrganization/EducationalOrganization/NGO, JSON-LD Blog/BlogPosting, or ≥ 50% dated URLs in a sitemap urlset. Evidence states the reason.
 - `docs-faq`: when no docs/faq page is in `pages` and the site itself is documentation (host starts with docs./developer./developers./help./support., or home has a top-level/@graph TechArticle), home is evaluated as the docs page with the usual heading-anchor rule. Headings are never used to detect a docs site.
-- Known limitation: any CTA, even off-site (e.g. "Sponsor & subscribe" → GitHub Sponsors), blocks na.
+- For the na gate only, a home CTA counts as commercial when its href is on the same registrable domain or it is a `<button>`/form submit; off-site links (e.g. "Sponsor & subscribe" → GitHub Sponsors) don't block na. When a non-commercial signal exists but na is not given, the evidence says what blocked it.
+- Known limitations (accepted for v1): sites with no detectable non-commercial signal still get the commercial rules, e.g. a `.org` documentation site (developer.mozilla.org) or a blog without a sitemap or Blog JSON-LD (overreacted.io). Sitemap indexes are not followed (notion.com).
 
 ## Fixtures (`fixtures/good|medium|bad`, owner Lead)
 

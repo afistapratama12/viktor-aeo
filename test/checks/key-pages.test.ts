@@ -107,3 +107,27 @@ describe("contact: same-site links on another subdomain", () => {
   });
   it("mailto still passes", () => expect(contact.run(stripeHome(`<a href="https://support.stripe.com/">Contact Support</a><a href="mailto:x@stripe.com">x</a>`)).status).toBe("pass"));
 });
+
+describe("contact path variants", () => {
+  it("/contact-sales, /en/contact-sales, /contact-us, /kontak-kami, /hubungi-kami → contact; /contactless-payments → not", () => {
+    for (const p of ["/contact-sales", "/en/contact-sales", "/en-us/contact-sales/", "/contact-us", "/contact-support", "/kontak-kami", "/id/hubungi-kami", "/contact"]) {
+      expect(pathMatches("contact", p), p).toBe(true);
+      expect(keyRoleOfPath(p), p).toBe("contact");
+    }
+    for (const p of ["/contactless-payments", "/contacts", "/en/contactless", "/blog/contact-sales", "/contact_sales"]) expect(pathMatches("contact", p), p).toBe(false);
+  });
+  it("text 'Request a demo' is not a contact label", () => expect(textMatches("contact", "Request a demo")).toBe(false));
+  it("Notion-like home: 'Request a demo' → /contact-sales becomes the contact page", () => {
+    const homeHtml = page(`<a href="/pricing">Pricing</a> <a href="/contact-sales">Request a demo</a> <a href="/contact-sales">Request a demo</a> <a href="/about">About</a>`);
+    expect(discoverKeyPages(homeHtml, "https://www.notion.com/")).toEqual([
+      { role: "pricing", url: "https://www.notion.com/pricing" },
+      { role: "contact", url: "https://www.notion.com/contact-sales" },
+      { role: "about", url: "https://www.notion.com/about" },
+    ]);
+  });
+  it("then the existing contact rules apply: form → pass, nothing → partial", () => {
+    const n = (cp: string) => contact.run(ctx({ origin: "https://www.notion.com", pages: [{ role: "home", path: "/", html: page(`<a href="/contact-sales">Request a demo</a>`) }, { role: "contact", path: "/contact-sales", html: page(cp) }] }));
+    expect(n(`<form><input name="email"></form>`).status).toBe("pass");
+    expect(n(`<div id="root"></div>`).status).toBe("partial");
+  });
+});
