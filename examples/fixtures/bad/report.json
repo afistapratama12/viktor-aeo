@@ -1,7 +1,7 @@
 {
   "url": "http://bad.fixture.localhost/",
   "finalUrl": "http://bad.fixture.localhost/",
-  "generatedAt": "2026-11-29T05:38:41.754Z",
+  "generatedAt": "2026-11-29T07:28:39.177Z",
   "toolVersion": "0.1.0",
   "score": 20,
   "grade": "F",
@@ -211,7 +211,7 @@
       "url": "http://bad.fixture.localhost/",
       "finalUrl": "http://bad.fixture.localhost/",
       "status": 200,
-      "ms": 0,
+      "ms": 1,
       "bytes": 300,
       "title": "Nimbus"
     },

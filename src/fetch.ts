@@ -32,8 +32,10 @@ export class AuditError extends Error {
     public readonly status?: number,
     /** "blocked": the home page (or one of its redirects) points to a local/private address. */
     public readonly code?: "blocked",
+    /** Raw underlying error, for logs only — never shown to users or sent in a response. */
+    cause?: unknown,
   ) {
-    super(message);
+    super(message, cause === undefined ? undefined : { cause });
     this.name = "AuditError";
   }
 }
@@ -59,16 +61,79 @@ interface GetResult {
   truncated: boolean;
 }
 
-function reason(e: unknown, timeoutMs: number): string {
-  if (e instanceof Error) {
-    if (e.name === "TimeoutError" || e.name === "AbortError") return `timed out after ${timeoutMs} ms`;
-    const code = (e as NodeJS.ErrnoException).code;
-    if (code === "EBLOCKED") return e.message;
-    if (code && code !== "ERR_HTTP_REQUEST_TIMEOUT") return e.message.includes(code) ? e.message : `${code} (${e.message})`;
-    return e.message;
+/** Kind of network failure, derived from the raw Node error. Raw codes never reach user-facing text. */
+export type NetFailure = "dns" | "refused" | "timeout" | "certificate" | "tls" | "redirects" | "protocol" | "credentials" | "blocked" | "other";
+
+const DNS_CODES = new Set(["ENOTFOUND", "EAI_AGAIN", "EAI_NONAME", "EAI_FAIL", "EAI_NODATA", "EAI_ADDRFAMILY", "ENODATA", "ESERVFAIL", "EREFUSED", "ENONAME", "EBADNAME", "ENOTIMP"]);
+const REFUSED_CODES = new Set(["ECONNREFUSED", "ECONNRESET", "ECONNABORTED", "EPIPE", "EHOSTDOWN"]);
+const TIMEOUT_CODES = new Set(["ETIMEDOUT", "ESOCKETTIMEDOUT", "ERR_HTTP_REQUEST_TIMEOUT", "UND_ERR_CONNECT_TIMEOUT"]);
+const CERT_CODE = /^(?:CERT_|DEPTH_ZERO_SELF_SIGNED_CERT$|SELF_SIGNED_CERT_IN_CHAIN$|UNABLE_TO_(?:VERIFY|GET)_|ERR_TLS_CERT_|HOSTNAME_MISMATCH$|INVALID_CA$|INVALID_PURPOSE$)/;
+
+/** Pure: maps a thrown error (or its cause chain) to a NetFailure. */
+export function classifyNetworkError(e: unknown, depth = 0): NetFailure {
+  if (!(e instanceof Error) || depth > 4) return "other";
+  if (e.name === "TimeoutError" || e.name === "AbortError") return "timeout";
+  const err = e as NodeJS.ErrnoException & { cause?: unknown };
+  const code = String(err.code ?? "");
+  if (code === "EBLOCKED") return "blocked";
+  if (DNS_CODES.has(code) || err.syscall === "getaddrinfo" || err.syscall?.startsWith("query")) return "dns";
+  if (REFUSED_CODES.has(code)) return "refused";
+  if (TIMEOUT_CODES.has(code)) return "timeout";
+  if (CERT_CODE.test(code) || /certificate/i.test(err.message)) return "certificate";
+  if (/^ERR_(?:SSL|TLS)_/.test(code) || (code === "EPROTO" && /ssl|tls/i.test(err.message))) return "tls";
+  if (err.cause !== undefined) {
+    const inner = classifyNetworkError(err.cause, depth + 1);
+    if (inner !== "other") return inner;
   }
-  return String(e);
+  return "other";
 }
+
+const seconds = (ms: number) => {
+  const n = +(ms / 1000).toFixed(2);
+  return `${n} second${n === 1 ? "" : "s"}`;
+};
+
+/** Short plain phrase stored in FetchedResource.error (shown in warnings/evidence). No raw codes. */
+function failurePhrase(kind: NetFailure, timeoutMs: number): string {
+  switch (kind) {
+    case "dns":
+      return "the domain name could not be found";
+    case "refused":
+      return "the server refused or dropped the connection";
+    case "timeout":
+      return `no response within ${seconds(timeoutMs)}`;
+    case "certificate":
+      return "invalid HTTPS certificate";
+    case "tls":
+      return "the secure HTTPS connection failed";
+    default:
+      return "could not connect";
+  }
+}
+
+/** Full sentence for an AuditError when the home page can't be fetched (docs/CHECKS.md § Fetch 2). */
+export function homeFailureMessage(kind: NetFailure, host: string, timeoutMs: number): string {
+  switch (kind) {
+    case "dns":
+      return `We couldn't find the site ${host}. Check the spelling of the address.`;
+    case "refused":
+      return `${host} refused the connection. The site may be down.`;
+    case "timeout":
+      return `${host} didn't respond within ${seconds(timeoutMs)}.`;
+    case "certificate":
+      return `${host} has an invalid HTTPS certificate, so it can't be audited safely.`;
+    case "tls":
+      return `${host} couldn't set up a secure HTTPS connection, so it can't be audited safely.`;
+    case "redirects":
+      return `${host} redirected too many times (more than ${MAX_REDIRECTS}), so it can't be audited.`;
+    default:
+      return `We couldn't reach ${host}. Check the address and try again.`;
+  }
+}
+
+/** Failure details kept beside a status-0 resource (raw cause for logs/debugging only). */
+const failures = new WeakMap<FetchedResource, { kind: NetFailure; cause?: unknown; timeoutMs: number }>();
+export const failureOf = (r: FetchedResource) => failures.get(r);
 
 async function readCapped(stream: Readable, cap: number): Promise<{ text: string; bytes: number; truncated: boolean }> {
   const chunks: Buffer[] = [];
@@ -128,28 +193,29 @@ async function get(url: string, opts: FetchOptions, internals: FetchInternals = 
   const guard = opts.allowPrivate !== true; // secure default: only an explicit `true` reaches local/private targets
   const isBlocked = internals.isBlockedAddress ?? isPrivateAddress;
   const lookup = guard ? guardedLookup(internals.resolve ?? systemResolver, isBlocked) : undefined;
-  const fail = (finalUrl: string, error: string, redirected: boolean): GetResult => ({
-    res: { url, finalUrl, status: 0, ok: false, headers: {}, contentType: null, body: "", bytes: 0, ms: Date.now() - t0, redirected, error },
-    truncated: false,
-  });
+  const fail = (finalUrl: string, error: string, redirected: boolean, kind: NetFailure = "other", cause?: unknown): GetResult => {
+    const res: FetchedResource = { url, finalUrl, status: 0, ok: false, headers: {}, contentType: null, body: "", bytes: 0, ms: Date.now() - t0, redirected, error };
+    failures.set(res, { kind, cause, timeoutMs });
+    return { res, truncated: false };
+  };
   let current = url;
   let hops = 0;
   try {
     for (;;) {
       const u = new URL(current);
-      if (u.protocol !== "http:" && u.protocol !== "https:") return fail(current, `unsupported protocol ${u.protocol}`, hops > 0);
-      if (u.username || u.password) return fail(current, "URLs with credentials are not fetched", hops > 0);
+      if (u.protocol !== "http:" && u.protocol !== "https:") return fail(current, `redirected to an unsupported address (${u.protocol})`, hops > 0, "protocol");
+      if (u.username || u.password) return fail(current, "URLs with credentials are not fetched", hops > 0, "credentials");
       if (guard) {
         const host = u.hostname.replace(/^\[|\]$/g, "");
         const literalBlocked = net.isIP(host) ? isBlocked(host) : isBlockedHostname(host);
-        if (literalBlocked) return fail(current, `blocked: ${host} is a local or private address`, hops > 0);
+        if (literalBlocked) return fail(current, `blocked: ${host} is a local or private address`, hops > 0, "blocked");
       }
       const res = await request(u, opts, signal, lookup);
       const location = res.headers.location;
       const status = res.statusCode ?? 0;
       if (status >= 300 && status < 400 && location) {
         res.resume();
-        if (hops >= MAX_REDIRECTS) return fail(current, `too many redirects (more than ${MAX_REDIRECTS})`, true);
+        if (hops >= MAX_REDIRECTS) return fail(current, `too many redirects (more than ${MAX_REDIRECTS})`, true, "redirects");
         current = new URL(location, current).href;
         hops++;
         continue;
@@ -163,7 +229,10 @@ async function get(url: string, opts: FetchOptions, internals: FetchInternals = 
       };
     }
   } catch (e) {
-    return fail(current, reason(e, timeoutMs), hops > 0);
+    const kind = classifyNetworkError(e);
+    // A guard refusal keeps its own message ("blocked: … resolves to private address …"): no raw codes in it.
+    const phrase = kind === "blocked" && e instanceof Error ? e.message : failurePhrase(kind, timeoutMs);
+    return fail(current, phrase, hops > 0, kind, e);
   }
 }
 
@@ -250,7 +319,18 @@ export function sitemapFromRobots(robotsBody: string, origin: string): string | 
 function homeError(url: string, r: FetchedResource): AuditError {
   const s = r.status;
   const text = http.STATUS_CODES[s] ?? "";
-  if (s === 0) return new AuditError(`Could not reach ${url}: ${r.error ?? "network error"}`, 0, r.error?.startsWith("blocked:") ? "blocked" : undefined);
+  if (s === 0) {
+    const f = failureOf(r);
+    // Private-address refusals keep their wording and the blocked_url mapping.
+    if (f?.kind === "blocked" || r.error?.startsWith("blocked:")) return new AuditError(`Could not reach ${url}: ${r.error}`, 0, "blocked");
+    let host = url;
+    try {
+      host = new URL(r.finalUrl || url).host;
+    } catch {
+      /* keep url */
+    }
+    return new AuditError(homeFailureMessage(f?.kind ?? "other", host, f?.timeoutMs ?? REQUEST_TIMEOUT_MS), 0, undefined, f?.cause);
+  }
   if (s === 403) return new AuditError(`${url} returned 403 Forbidden — the site blocks automated requests. Nothing to audit.`, s);
   if (s === 429) return new AuditError(`${url} returned 429 Too Many Requests — rate limited. Try again later (Retry-After: ${r.headers["retry-after"] ?? "not given"}).`, s);
   if (s >= 500) return new AuditError(`${url} returned ${s} ${text} — the server failed to respond. Try again later.`.replace("  ", " "), s);
@@ -268,7 +348,7 @@ export async function fetchSite(inputUrl: string, opts: FetchOptions = {}, inter
   try {
     start = new URL(inputUrl);
   } catch {
-    throw new AuditError(`Could not reach ${inputUrl}: not a valid URL`, 0);
+    throw new AuditError(`${inputUrl} is not a valid web address. Check it and try again.`, 0);
   }
   const warnings: string[] = [];
   let requests = 0;

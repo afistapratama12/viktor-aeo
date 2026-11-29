@@ -1,7 +1,7 @@
 {
   "url": "http://good.fixture.localhost/",
   "finalUrl": "http://good.fixture.localhost/",
-  "generatedAt": "2026-11-29T05:38:41.740Z",
+  "generatedAt": "2026-11-29T07:28:39.164Z",
   "toolVersion": "0.1.0",
   "score": 100,
   "grade": "A",
@@ -223,7 +223,7 @@
       "url": "http://good.fixture.localhost/pricing",
       "finalUrl": "http://good.fixture.localhost/pricing",
       "status": 200,
-      "ms": 3,
+      "ms": 2,
       "bytes": 1953,
       "title": "Pricing — Lumen Notes"
     },
@@ -232,7 +232,7 @@
       "url": "http://good.fixture.localhost/docs",
       "finalUrl": "http://good.fixture.localhost/docs",
       "status": 200,
-      "ms": 3,
+      "ms": 1,
       "bytes": 1961,
       "title": "Docs — Lumen Notes"
     },
@@ -241,7 +241,7 @@
       "url": "http://good.fixture.localhost/faq",
       "finalUrl": "http://good.fixture.localhost/faq",
       "status": 200,
-      "ms": 3,
+      "ms": 2,
       "bytes": 1880,
       "title": "FAQ — Lumen Notes"
     },
@@ -256,7 +256,7 @@
     }
   ],
   "meta": {
-    "durationMs": 22,
+    "durationMs": 21,
     "userAgent": "viktor-aeo/0.1.0 (+https://github.com/afistapratama12/viktor-aeo; static audit, no JS)",
     "isLocal": true,
     "resources": {

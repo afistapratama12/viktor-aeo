@@ -198,7 +198,7 @@ describe("fetchSite", () => {
       Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`/r${i}`, ((_q, res) => void (n++, res.writeHead(302, { location: `/r${i + 1}` }).end())) as Handler])),
     );
     const e = await errOf(fetchSite(hops.origin + "/r0", LOCAL));
-    expect(e.message).toMatch(/^Could not reach .*too many redirects/);
+    expect(e.message).toMatch(/^127\.0\.0\.1:\d+ redirected too many times \(more than 5\), so it can't be audited\.$/);
     expect(n).toBe(6);
   });
 
@@ -221,8 +221,8 @@ describe("fetchSite", () => {
     });
     const site = await fetchSite(s.origin, { ...LOCAL, timeoutMs: 200 });
     expect(site.pages[1]).toMatchObject({ role: "docs", status: 0, ok: false });
-    expect(site.pages[1]!.error).toMatch(/timed out after 200 ms/);
-    expect(site.warnings[0]).toMatch(/docs page .* failed: timed out/);
+    expect(site.pages[1]!.error).toBe("no response within 0.2 seconds");
+    expect(site.warnings[0]).toMatch(/docs page .* failed: no response within 0\.2 seconds$/);
   });
 
   it("respects maxPages", async () => {
@@ -262,16 +262,16 @@ describe("fetchSite", () => {
     });
     it("unreachable", async () => {
       const e = await errOf(fetchSite("http://127.0.0.1:9/", LOCAL));
-      expect(e.message).toMatch(/^Could not reach http:\/\/127\.0\.0\.1:9\/: /);
+      expect(e.message).toBe("127.0.0.1:9 refused the connection. The site may be down.");
       expect(e.status).toBe(0);
     });
     it("timeout", async () => {
       const s = await serve({ "/": async () => void (await sleep(1500)) });
       const e = await errOf(fetchSite(s.origin, { ...LOCAL, timeoutMs: 150 }));
-      expect(e.message).toMatch(/Could not reach .*timed out after 150 ms/);
+      expect(e.message).toMatch(/^127\.0\.0\.1:\d+ didn't respond within 0\.15 seconds\.$/);
     });
     it("invalid URL", async () => {
-      expect((await errOf(fetchSite("not a url"))).message).toMatch(/not a valid URL/);
+      expect((await errOf(fetchSite("not a url"))).message).toBe("not a url is not a valid web address. Check it and try again.");
     });
   });
 

@@ -81,17 +81,19 @@ describe("report renderer", () => {
     report.meta.warnings = ["pricing page returned 404", "robots.txt timed out"];
 
     const html = renderHtml(report);
-    expect(html).toContain('<span class="cat-score">N/A</span>');
+    expect(html).toMatch(/<li class="cat is-na">\s*<p class="cat-name">Trust<\/p>\s*<p class="cat-pct"><span class="num">N\/A<\/span><\/p>/);
     expect(html).toContain("Every check in this category is not applicable to this site.");
-    expect(html).toContain("<li>pricing page returned 404</li>");
-    expect(html).toContain("<li>robots.txt timed out</li>");
+    expect(html).toContain('<ul class="warnings"><li>pricing page returned 404</li><li>robots.txt timed out</li></ul>');
+    expect(html).toContain('2 crawl warnings: see <a href="#crawl">Crawl log</a>.');
     expect(html).not.toMatch(/NaN|undefined/);
   });
 
   it("says so when there are no warnings", () => {
     const report = clone();
     report.meta.warnings = [];
-    expect(renderHtml(report)).toContain("<p>No warnings.</p>");
+    const html = renderHtml(report);
+    expect(html).toContain('<p class="note">No warnings.</p>');
+    expect(html).not.toContain('class="alert"');
   });
 
   it("loads nothing external: only fragments and links to the audited origin", () => {
@@ -106,23 +108,44 @@ describe("report renderer", () => {
       const ok = value === origin || value.startsWith(`${origin}/`);
       expect(ok, `href="${value}" must point at the audited site`).toBe(true);
     }
-    expect(html).not.toMatch(/url\(\s*['"]?(https?:)?\/\//i);
-    expect(html).not.toMatch(/@import/i);
+    expect(html).not.toMatch(/url\(/i); // no font or image files: system font stacks only
+    expect(html).not.toMatch(/@import|@font-face/i);
   });
 
-  it("lists the fixes largest loss first, skipping passes and N/A", () => {
+  it("puts problems first, largest loss first (fail before partial on ties), skipping passes and N/A", () => {
     const html = renderHtml(sample);
-    const fixes = html.slice(html.indexOf('<ol class="fixes">'), html.indexOf("</ol>", html.indexOf('<ol class="fixes">')));
-    const items = [...fixes.matchAll(/<a href="#([^"]+)">/g)].map((m) => m[1]);
-    expect(items).toEqual([
+    const start = html.indexOf('<ol class="findings">');
+    const problems = html.slice(start, html.indexOf("</ol>", start));
+    const ids = [...problems.matchAll(/<li class="finding is-(?:fail|partial)" id="([^"]+)">/g)].map((m) => m[1]);
+    expect(ids).toEqual([
       "check-llms-txt",
       "check-robots-ai",
       "check-sitemap",
       "check-pricing-next-step",
       "check-docs-faq",
+      "check-https-canonical",
+      "check-meta-og",
+      "check-no-js-content",
+      "check-freshness-author",
     ]);
-    expect(fixes).not.toContain("check-contact");
-    expect(fixes).not.toContain("check-landmarks");
+    expect(problems).not.toContain("check-contact");
+    expect(problems).not.toContain("check-landmarks");
+    // Problems come before passing checks, which come before the crawl log.
+    expect(html.indexOf('id="problems"')).toBeLessThan(html.indexOf('id="passing"'));
+    expect(html.indexOf('id="passing"')).toBeLessThan(html.indexOf('id="crawl"'));
+    // Every problem shows its evidence and fix expanded.
+    expect(problems).toContain("https://brightdesk.example/llms.txt → 404");
+    expect(problems).toContain(esc(sample.checks[0]!.fix));
+  });
+
+  it("collapses passing checks into <details> (no JS) and prints them expanded", () => {
+    const html = renderHtml(sample);
+    const start = html.indexOf('<ul class="passlist">');
+    const passing = html.slice(start, html.indexOf("</ul>\n</section>", start));
+    expect([...passing.matchAll(/<li id="(check-[^"]+)"><details>/g)].map((m) => m[1])).toEqual(["check-landmarks", "check-json-ld", "check-contact"]);
+    expect(passing).not.toMatch(/<details open/);
+    expect(passing).toContain("3 pages: header, nav, main and one h1 on every page");
+    expect(html).toMatch(/@media print \{[\s\S]*details::details-content \{ content-visibility: visible; display: block; \}/);
   });
 
   it("says no fixes are needed when every applicable check passes", () => {
@@ -132,7 +155,9 @@ describe("report renderer", () => {
       c.earned = c.weight;
       c.fix = "";
     }
-    expect(renderHtml(report)).toContain("No fixes needed: every applicable check passes.");
+    const html = renderHtml(report);
+    expect(html).toContain("No fixes needed: every applicable check passes.");
+    expect(html).not.toContain('<ol class="findings">');
   });
 
   it("marks N/A checks as not counted", () => {
@@ -144,14 +169,28 @@ describe("report renderer", () => {
     check.fix = "";
     check.evidence = ["localhost — HTTPS not applicable"];
     const html = renderHtml(report);
-    expect(html).toContain('<span class="pts">Not counted</span>');
-    expect(html).toContain('<span class="badge st-na"><span aria-hidden="true">–</span> N/A</span>');
+    expect(html).toContain('<span class="p-pts">Not counted</span>');
+    expect(html).toContain('<span class="status st-na"><span class="glyph" aria-hidden="true">–</span>N/A</span>');
   });
 
-  it("uses a text label for status, not colour alone", () => {
+  it("never shows status by colour alone: glyph + word everywhere, text alternative on glyph strips", () => {
     const html = renderHtml(sample);
-    expect(html).toContain("✕</span> Fail");
-    expect(html).toContain("!</span> Partial");
-    expect(html).toContain("✓</span> Pass");
+    expect(html).toContain('<span class="status st-fail"><span class="glyph" aria-hidden="true">✕</span>Fail</span>');
+    expect(html).toContain('<span class="status st-partial"><span class="glyph" aria-hidden="true">◐</span>Partial</span>');
+    expect(html).toContain('<span class="status st-pass"><span class="glyph" aria-hidden="true">✓</span>Pass</span>');
+    expect(html).toMatch(/<p class="strip" aria-label="llms\.txt exists and lists key pages: Fail; robots\.txt does not block AI crawlers: Partial; [^"]+">/);
+    expect(html).toContain('<ul class="tally" aria-label="Checks by status">');
+  });
+
+  it("gives each grade its own stamp class and marks the score on the gauge", () => {
+    for (const [score, grade] of [[95, "A"], [80, "B"], [61, "C"], [45, "D"], [20, "F"]] as const) {
+      const report = clone();
+      report.score = score;
+      report.grade = grade;
+      const html = renderHtml(report);
+      expect(html).toContain(`<p class="stamp grade-${grade}"><span class="stamp-label">Grade</span><span class="grade-letter">${grade}</span></p>`);
+      expect(html).toContain(`<span class="needle" style="left:${score}%"></span>`);
+      expect(html).toContain(`band-${grade} is-current`);
+    }
   });
 });

@@ -1,104 +1,144 @@
 <!doctype html>
 <!-- viktor-AEO web UI. Owner: Frontend engineer. Spec: docs/WEB.md § Web page.
-     No inline script (CSP script-src 'self'): all behaviour lives in /app.js. -->
+     No inline script (CSP script-src 'self'): all behaviour lives in /app.js. Fonts are self-hosted in /fonts (OFL). -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="viktor-AEO audits how well a public website can be found, read and used by AI agents. Static checks, no account, runs locally.">
+  <meta name="description" content="viktor-AEO inspects how well a public website can be found, read and used by AI agents: 12 static checks, a score out of 100 and the fixes that matter most.">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#17150f">
   <title>viktor-AEO · Website audit for AI agents</title>
   <link rel="icon" href="data:,">
+  <link rel="preload" href="/fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/fonts/fonts.css">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <header class="app-header no-print">
-    <div class="wrap">
-      <p class="brand"><span class="brand-name">viktor-AEO</span> <span class="brand-tag">Website audit for AI agents</span></p>
+  <header class="topbar no-print">
+    <div class="wrap topbar-in">
+      <a class="brand" href="/"><span class="brand-v">viktor-</span><span class="brand-aeo">AEO</span></a>
+      <p class="topbar-meta">Static HTML <span aria-hidden="true">·</span> no JavaScript run <span aria-hidden="true">·</span> up to 5 pages</p>
     </div>
   </header>
 
-  <main id="main" class="wrap">
-    <div class="intro no-print">
-      <h1>Can AI agents find, read and use your site?</h1>
-      <p class="lede">Enter a public URL. viktor-AEO reads up to 5 pages as static HTML and scores 12 checks out of 100.</p>
-    </div>
+  <main id="main">
+    <section class="intro wrap no-print" aria-labelledby="page-title">
+      <div class="intro-copy">
+        <p class="eyebrow idle-only">Inspection for AI agents</p>
+        <h1 id="page-title">Can AI agents find, read and use your site?</h1>
+        <p class="lede idle-only">Paste a URL. viktor-AEO reads up to 5 pages as plain HTML, the way most agents see them, and scores 12 checks out of 100. Problems come first, with the fix.</p>
 
-    <form id="audit-form" class="card audit-form no-print" action="/report" method="get" novalidate>
-      <label for="url" class="field-label">Website URL</label>
-      <p id="url-hint" class="hint">For example https://example.com. If you leave out https://, it is added for you.</p>
-      <div class="field-row">
-        <input id="url" name="url" type="text" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false"
-               required maxlength="2048" placeholder="https://example.com" aria-describedby="url-hint url-error">
-        <button id="submit" type="submit" class="btn btn-primary">Audit</button>
+        <form id="audit-form" class="audit-form" action="/report" method="get" novalidate>
+          <label for="url" class="field-label">Website URL</label>
+          <div class="field-row">
+            <input id="url" name="url" type="text" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false"
+                   required maxlength="2048" placeholder="https://example.com" aria-describedby="url-hint url-error">
+            <button id="submit" type="submit" class="btn btn-primary">Audit</button>
+          </div>
+          <p id="url-hint" class="hint idle-only">https:// is added if you leave it out.</p>
+          <p id="url-error" class="field-error" hidden></p>
+          <noscript><p class="hint">JavaScript is off: the form opens the report page directly.</p></noscript>
+        </form>
+
+        <p class="try idle-only"><span class="try-label">Try</span>
+          <a class="try-link" href="/report?url=https%3A%2F%2Flinear.app" data-url="https://linear.app">linear.app</a>
+          <a class="try-link" href="/report?url=https%3A%2F%2Freact.dev" data-url="https://react.dev">react.dev</a>
+        </p>
       </div>
-      <p id="url-error" class="field-error" hidden></p>
-      <noscript><p class="hint">JavaScript is off: the form opens the report page directly.</p></noscript>
-    </form>
 
-    <div id="status" class="status no-print" role="status" aria-live="polite" aria-atomic="true"></div>
-
-    <section id="state-idle" class="state no-print" aria-labelledby="idle-title">
-      <h2 id="idle-title">What gets checked</h2>
-      <ul class="cat-grid">
-        <li class="card"><h3>Discoverability <span class="pts">25 pts</span></h3><p>llms.txt, robots.txt rules for AI crawlers, and a useful sitemap.xml.</p></li>
-        <li class="card"><h3>Structure <span class="pts">30 pts</span></h3><p>Semantic landmarks, JSON-LD, unique titles and Open Graph, content without JavaScript.</p></li>
-        <li class="card"><h3>Actionability <span class="pts">30 pts</span></h3><p>Public pricing or a next step, deep-linkable docs or FAQ, a machine-readable contact.</p></li>
-        <li class="card"><h3>Trust <span class="pts">15 pts</span></h3><p>HTTPS and canonical URLs, a visible update date and author or organization.</p></li>
-      </ul>
-      <h2>Limits of v1</h2>
-      <ul class="limits">
-        <li>Static HTML only. No JavaScript is run, so content added by scripts is not seen.</li>
-        <li>Up to 5 pages per audit, including the home page.</li>
-        <li>The score is a proxy for how ready a site is for AI agents, not a guarantee of how any agent will behave.</li>
-      </ul>
+      <figure class="example idle-only">
+        <figcaption class="example-cap">
+          <span class="tag">Example</span>
+          <span>brightdesk.example: sample data, not a live audit</span>
+          <a href="/example-report.html">Open full example</a>
+        </figcaption>
+        <div id="example-box" class="example-box">
+          <iframe id="example-frame" class="example-frame" src="/example-report.html" title="Example report for brightdesk.example (sample data)"
+                  sandbox="allow-same-origin" loading="lazy" inert tabindex="-1"></iframe>
+        </div>
+      </figure>
     </section>
 
-    <section id="state-loading" class="state card loading no-print" aria-labelledby="loading-title" hidden>
-      <div class="spinner" aria-hidden="true"></div>
-      <div>
-        <h2 id="loading-title">Fetching pages…</h2>
+    <div id="status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <section id="state-idle" class="state wrap idle-only no-print" aria-labelledby="idle-title">
+      <h2 id="idle-title" class="section-title">The 12 checks <span class="count">100 pts</span></h2>
+      <table class="spec">
+        <caption class="sr-only">Checks and their weights, by category</caption>
+        <thead><tr><th scope="col">Category</th><th scope="col">Pts</th><th scope="col">What is checked</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Discoverability</th><td class="pts">25</td>
+            <td><ul class="checks"><li>llms.txt exists and lists key pages <b>5</b></li><li>robots.txt does not block AI crawlers <b>10</b></li><li>sitemap.xml lists important pages <b>10</b></li></ul></td></tr>
+          <tr><th scope="row">Structure</th><td class="pts">30</td>
+            <td><ul class="checks"><li>Semantic landmarks and one h1 <b>8</b></li><li>Valid JSON-LD structured data <b>8</b></li><li>Unique title, description and Open Graph <b>7</b></li><li>Key content present without JavaScript <b>7</b></li></ul></td></tr>
+          <tr><th scope="row">Actionability</th><td class="pts">30</td>
+            <td><ul class="checks"><li>Pricing or a clear next step is public <b>10</b></li><li>Docs/FAQ have deep-linkable URLs <b>10</b></li><li>Contact/support is machine-findable <b>10</b></li></ul></td></tr>
+          <tr><th scope="row">Trust</th><td class="pts">15</td>
+            <td><ul class="checks"><li>HTTPS and canonical URLs <b>8</b></li><li>Freshness and author/organization visible <b>7</b></li></ul></td></tr>
+        </tbody>
+      </table>
+      <h2 class="section-title limits-title">Limits of v1</h2>
+      <ol class="limits">
+        <li><b>Static HTML only.</b> No JavaScript is run, so content added by scripts is not seen.</li>
+        <li><b>Up to 5 pages per audit,</b> including the home page.</li>
+        <li><b>A proxy, not a promise.</b> The score is a proxy for how ready a site is for AI agents, not a guarantee of how any agent will behave.</li>
+      </ol>
+    </section>
+
+    <section id="state-loading" class="state wrap no-print" aria-labelledby="loading-title" hidden>
+      <div class="panel loading">
+        <div class="scan" aria-hidden="true"><span></span></div>
+        <h2 id="loading-title" class="panel-title">Fetching pages…</h2>
         <p class="hint">Reading the home page, key pages, robots.txt, sitemap.xml and llms.txt. This can take up to 30 seconds.
           <span id="elapsed" class="elapsed" aria-hidden="true"></span></p>
+        <ol class="steps" aria-hidden="true">
+          <li>GET /</li><li>GET /robots.txt</li><li>GET /sitemap.xml</li><li>GET /llms.txt</li><li>GET key pages, up to 4</li>
+        </ol>
       </div>
     </section>
 
-    <section id="state-error" class="state card error-card no-print" aria-labelledby="error-title" hidden>
-      <h2 id="error-title">The audit could not finish</h2>
-      <p id="error-message" class="error-message"></p>
-      <p id="error-hint" class="hint" hidden></p>
-      <div class="actions">
-        <button id="retry" type="button" class="btn btn-primary" hidden>Retry</button>
-        <button id="error-reset" type="button" class="btn">Try another URL</button>
+    <section id="state-error" class="state wrap no-print" aria-labelledby="error-title" hidden>
+      <div class="panel error-panel">
+        <p class="eyebrow error-eyebrow"><span class="glyph-x" aria-hidden="true">✕</span> Inspection stopped</p>
+        <h2 id="error-title" class="panel-title">The audit could not finish</h2>
+        <p id="error-message" class="error-message"></p>
+        <p id="error-hint" class="hint" hidden></p>
+        <div class="actions">
+          <button id="retry" type="button" class="btn btn-primary" hidden>Retry</button>
+          <button id="error-reset" type="button" class="btn">Try another URL</button>
+        </div>
       </div>
     </section>
 
     <section id="state-result" class="state result" aria-labelledby="result-title" hidden>
-      <div class="result-bar card no-print">
+      <div class="toolbar wrap no-print">
         <div class="result-head">
-          <h2 id="result-title" tabindex="-1">Report</h2>
+          <h2 id="result-title" class="toolbar-title" tabindex="-1">Report</h2>
           <p id="result-summary" class="result-summary"></p>
         </div>
         <div class="actions">
           <button id="print" type="button" class="btn btn-primary">Print report</button>
           <button id="dl-json" type="button" class="btn">Download report.json</button>
           <button id="dl-html" type="button" class="btn">Download report.html</button>
-          <button id="again" type="button" class="btn">Audit another</button>
+          <button id="again" type="button" class="btn btn-quiet">Audit another</button>
         </div>
       </div>
       <!-- No allow-scripts: nothing inside the report can run. allow-same-origin lets this page
-           measure the height and print the frame; allow-modals lets print() open. -->
+           measure the height, add the self-hosted fonts and print the frame; allow-modals lets print() open. -->
       <iframe id="report-frame" class="report-frame" title="Audit report" sandbox="allow-same-origin allow-modals"></iframe>
     </section>
   </main>
 
   <footer class="app-footer no-print">
-    <div class="wrap">
+    <div class="wrap footer-in">
       <p>viktor-AEO: no account, no tracking; only the audited site is contacted.</p>
+      <p class="footer-meta">Fonts: Barlow Condensed and IBM Plex Mono (SIL Open Font License).</p>
     </div>
   </footer>
 </body>

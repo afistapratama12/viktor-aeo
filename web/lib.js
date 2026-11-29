@@ -103,7 +103,8 @@ export function formatWait(seconds) {
  * @param {number} status HTTP status, 0 = network failure
  * @param {unknown} body parsed JSON body or null
  * @param {unknown} [retryAfter] Retry-After header value (or body.retryAfter)
- * @returns {{ message: string, hint: string | null, retry: boolean }}
+ * @returns {{ message: string, hint: string | null, retry: boolean, wait: number | null }}
+ *   wait: seconds before Retry is enabled (429 with Retry-After), else null
  */
 export function describeError(status, body, retryAfter = null) {
   const obj = body && typeof body === "object" ? /** @type {Record<string, unknown>} */ (body) : null;
@@ -112,11 +113,12 @@ export function describeError(status, body, retryAfter = null) {
     apiMessage ?? FALLBACK_MESSAGES[status] ?? `Unexpected error from viktor-AEO (HTTP ${status}).`;
 
   let hint = HINTS[status] ?? null;
+  let wait = null;
   if (status === 429) {
-    const wait = parseRetryAfter(retryAfter ?? obj?.retryAfter ?? null);
+    wait = parseRetryAfter(retryAfter ?? obj?.retryAfter ?? null);
     hint = wait ? `Wait about ${formatWait(wait)}, then retry.` : "Wait a few seconds, then retry.";
   }
-  return { message, hint, retry: hint !== null };
+  return { message, hint, retry: hint !== null, wait };
 }
 
 /** Short one-line summary for the result bar and the status region. */

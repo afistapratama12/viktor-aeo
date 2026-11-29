@@ -1,7 +1,7 @@
 {
   "url": "http://medium.fixture.localhost/",
   "finalUrl": "http://medium.fixture.localhost/",
-  "generatedAt": "2026-11-29T05:38:41.750Z",
+  "generatedAt": "2026-11-29T07:28:39.174Z",
   "toolVersion": "0.1.0",
   "score": 61,
   "grade": "C",
@@ -240,7 +240,7 @@
     }
   ],
   "meta": {
-    "durationMs": 6,
+    "durationMs": 5,
     "userAgent": "viktor-aeo/0.1.0 (+https://github.com/afistapratama12/viktor-aeo; static audit, no JS)",
     "isLocal": true,
     "resources": {

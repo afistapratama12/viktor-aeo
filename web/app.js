@@ -3,7 +3,7 @@
  * The report itself is rendered by the server (src/report/render.ts) and shown in a sandboxed
  * srcdoc iframe. This file never parses data as HTML in the page; it uses textContent and srcdoc only.
  */
-import { describeError, fileStem, normalizeUrl, searchFor, summaryText, urlFromSearch } from "./lib.js";
+import { describeError, fileStem, formatWait, normalizeUrl, searchFor, summaryText, urlFromSearch } from "./lib.js";
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
@@ -35,8 +35,22 @@ let current = null;
 let inFlight = null;
 let lastUrl = "";
 let timer = 0;
+let retryTimer = 0;
 /** @type {ResizeObserver | null} */
 let frameObserver = null;
+
+/**
+ * The report is self-contained and uses system font stacks; on the web we add the self-hosted
+ * fonts to same-origin report frames (a stylesheet link, no script runs inside the frame).
+ */
+function addFonts(doc) {
+  if (!doc?.head || doc.getElementById("vaeo-fonts")) return;
+  const link = doc.createElement("link");
+  link.id = "vaeo-fonts";
+  link.rel = "stylesheet";
+  link.href = "/fonts/fonts.css";
+  doc.head.append(link);
+}
 
 function show(name) {
   for (const [key, el] of Object.entries(states)) el.hidden = key !== name;
@@ -117,6 +131,7 @@ async function runAudit(url, { push = true } = {}) {
   }
   if (inFlight !== controller) return;
   inFlight = null;
+  stopRetryCountdown();
 
   if (!res.ok || !body || typeof body.html !== "string" || !body.report) {
     finishError(res.ok ? 500 : res.status, body, res.headers.get("retry-after"));
@@ -133,9 +148,46 @@ function finishError(code, body, retryAfter = null) {
   const hint = $("error-hint");
   hint.textContent = view.hint ?? "";
   hint.hidden = !view.hint;
-  $("retry").hidden = !view.retry;
+  const retry = /** @type {HTMLButtonElement} */ ($("retry"));
+  retry.hidden = !view.retry;
   show("error");
-  status.textContent = `Audit failed: ${view.message}`;
+  if (view.retry && view.wait) {
+    status.textContent = `Audit failed: ${view.message} Retry is available in ${formatWait(view.wait)}.`;
+    startRetryCountdown(view.wait);
+  } else {
+    stopRetryCountdown();
+    status.textContent = `Audit failed: ${view.message}`;
+  }
+}
+
+/**
+ * 429: the Retry button stays disabled and counts down to 0. The visible number ticks every second;
+ * screen readers get one announcement at the start and one when retry is available (no per-second spam).
+ */
+function startRetryCountdown(seconds) {
+  const retry = /** @type {HTMLButtonElement} */ ($("retry"));
+  const end = Date.now() + seconds * 1000;
+  clearInterval(retryTimer);
+  const tick = () => {
+    const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    retry.disabled = left > 0;
+    retry.textContent = left > 0 ? `Retry in ${left} sec` : "Retry";
+    if (left === 0) {
+      clearInterval(retryTimer);
+      retryTimer = 0;
+      status.textContent = "You can retry the audit now.";
+    }
+  };
+  tick();
+  retryTimer = window.setInterval(tick, 250);
+}
+
+function stopRetryCountdown() {
+  clearInterval(retryTimer);
+  retryTimer = 0;
+  const retry = /** @type {HTMLButtonElement} */ ($("retry"));
+  retry.disabled = false;
+  retry.textContent = "Retry";
 }
 
 function finishSuccess(data) {
@@ -198,6 +250,7 @@ function onFrameClick(event) {
 function onFrameLoad() {
   const doc = frameDoc();
   if (!doc || !doc.body || !frame.srcdoc) return;
+  addFonts(doc);
   fitFrame();
   doc.addEventListener("click", onFrameClick);
   doc.addEventListener("keydown", onPrintShortcut);
@@ -273,6 +326,7 @@ function resetToIdle({ keepValue = false, push = true } = {}) {
   inFlight?.abort();
   inFlight = null;
   stopTimer();
+  stopRetryCountdown();
   current = null;
   if (frame.hasAttribute("srcdoc")) mountFrame(null);
   if (!keepValue) input.value = "";
@@ -296,6 +350,55 @@ form.addEventListener("submit", (event) => {
 input.addEventListener("input", () => {
   if (!fieldError.hidden) setFieldError(null);
 });
+
+/* "Try linear.app": links to /report?url= (works without JS); with JS the audit runs in the page. */
+for (const link of document.querySelectorAll("a.try-link[data-url]")) {
+  link.addEventListener("click", (event) => {
+    const url = /** @type {HTMLElement} */ (link).dataset.url;
+    if (!url || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    input.value = url;
+    runAudit(url);
+  });
+}
+
+/* ---------------- example report preview (idle) ---------------- */
+
+const EXAMPLE_WIDTH = 1040; // render the example at desktop width, then scale it to the box
+const EXAMPLE_HEIGHT = 1120; // masthead, score, categories and the first problems
+
+function fitExample() {
+  const box = document.getElementById("example-box");
+  const ex = /** @type {HTMLIFrameElement | null} */ (document.getElementById("example-frame"));
+  if (!box || !ex) return;
+  const width = box.clientWidth;
+  if (width < 560) {
+    // Phones: show the report's own mobile layout instead of a tiny desktop thumbnail.
+    ex.style.width = "";
+    ex.style.height = "";
+    ex.style.transform = "";
+    box.style.height = "";
+    return;
+  }
+  const scale = Math.min(1, width / EXAMPLE_WIDTH);
+  ex.style.width = `${EXAMPLE_WIDTH}px`;
+  ex.style.height = `${EXAMPLE_HEIGHT}px`;
+  ex.style.transform = `scale(${scale})`;
+  box.style.height = `${Math.round(EXAMPLE_HEIGHT * scale * 0.8)}px`;
+}
+
+const exampleFrame = /** @type {HTMLIFrameElement | null} */ (document.getElementById("example-frame"));
+if (exampleFrame) {
+  exampleFrame.addEventListener("load", () => {
+    try {
+      addFonts(exampleFrame.contentDocument);
+    } catch {
+      /* not same-origin: keep system fonts */
+    }
+  });
+  fitExample();
+  window.addEventListener("resize", fitExample);
+}
 
 /* ---------------- ?url= sync ---------------- */
 

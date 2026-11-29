@@ -1,5 +1,7 @@
 /** Static checks of the web UI (web/**). Owner: Frontend engineer. Spec: docs/WEB.md § Web page. */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { renderHtml } from "../src/report/render.js";
+import type { Report } from "../src/types.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startServer } from "../src/server.js";
 
@@ -25,7 +27,7 @@ interface Lib {
   urlFromSearch(search: string): string | null;
   searchFor(url: string | null): string;
   fileStem(report: { url: string; finalUrl: string; generatedAt: string }): string;
-  describeError(status: number, body: unknown, retryAfter?: unknown): { message: string; hint: string | null; retry: boolean };
+  describeError(status: number, body: unknown, retryAfter?: unknown): { message: string; hint: string | null; retry: boolean; wait: number | null };
   parseRetryAfter(value: unknown, now?: number): number | null;
   formatWait(seconds: number): string;
   summaryText(report: { score: number; grade: string; finalUrl: string }): string;
@@ -63,13 +65,41 @@ describe("web page markup", () => {
     }
   });
 
-  it("sandboxes the report frame without scripts", () => {
+  it("sandboxes every frame (report and example) without scripts", () => {
     const frames = tags(html, "iframe");
-    expect(frames).toHaveLength(1);
-    const sandbox = frames[0]!.sandbox;
-    expect(sandbox).toBeDefined();
-    expect(sandbox).not.toMatch(/allow-scripts|allow-top-navigation|allow-forms/);
-    expect(frames[0]!.title).toBeTruthy();
+    expect(frames.map((f) => f.id)).toEqual(["example-frame", "report-frame"]);
+    for (const frame of frames) {
+      expect(frame.sandbox, frame.id).toBeDefined();
+      expect(frame.sandbox, frame.id).not.toMatch(/allow-scripts|allow-top-navigation|allow-forms/);
+      expect(frame.title, frame.id).toBeTruthy();
+    }
+    // The example preview is decorative and clearly labelled; it cannot take focus.
+    expect(frames[0]).toMatchObject({ src: "/example-report.html", inert: "", tabindex: "-1" });
+    expect(html).toMatch(/<span class="tag">Example<\/span>\s*<span>brightdesk\.example: sample data, not a live audit<\/span>/);
+  });
+
+  it("offers example URLs that start an audit, with and without JavaScript", () => {
+    const links = tags(html, "a").filter((a) => a.class === "try-link");
+    expect(links.map((a) => [a.href, a["data-url"]])).toEqual([
+      ["/report?url=https%3A%2F%2Flinear.app", "https://linear.app"],
+      ["/report?url=https%3A%2F%2Freact.dev", "https://react.dev"],
+    ]);
+    expect(appJs).toMatch(/a\.try-link\[data-url\]/);
+  });
+
+  it("self-hosts its fonts under an open licence, small and CSP-safe", () => {
+    const dir = new URL("../web/fonts/", import.meta.url);
+    const files = readdirSync(dir);
+    const woff2 = files.filter((f) => f.endsWith(".woff2"));
+    expect(woff2.sort()).toEqual(["barlow-condensed-latin-600-normal.woff2", "ibm-plex-mono-latin-400-normal.woff2", "ibm-plex-mono-latin-600-normal.woff2"]);
+    const total = woff2.reduce((sum, f) => sum + statSync(new URL(f, dir)).size, 0);
+    expect(total).toBeLessThan(150 * 1024);
+    for (const lic of ["OFL-BarlowCondensed.txt", "OFL-IBMPlexMono.txt"]) {
+      expect(readFileSync(new URL(lic, dir), "utf8")).toContain("SIL Open Font License, Version 1.1");
+    }
+    const fontsCss = readFileSync(new URL("fonts.css", dir), "utf8");
+    for (const m of fontsCss.matchAll(/url\("([^"]+)"\)/g)) expect(woff2).toContain(m[1]);
+    expect(html).toContain('<link rel="stylesheet" href="/fonts/fonts.css">');
   });
 });
 
@@ -149,7 +179,7 @@ describe("web helpers (web/lib.js)", () => {
     expect(busy).toMatchObject({ message: "Too many audits running.", retry: true });
     expect(busy.hint).toMatch(/retry/i);
     expect(lib.describeError(502, { error: "unreachable", message: "x returned 403" })).toMatchObject({ message: "x returned 403", retry: true });
-    expect(lib.describeError(400, { error: "invalid_url", message: "Not a valid URL" })).toEqual({ message: "Not a valid URL", hint: null, retry: false });
+    expect(lib.describeError(400, { error: "invalid_url", message: "Not a valid URL" })).toEqual({ message: "Not a valid URL", hint: null, retry: false, wait: null });
     expect(lib.describeError(500, null).message).toBe("Something went wrong while auditing this site.");
     expect(lib.describeError(418, null).message).toMatch(/HTTP 418/);
     const offline = lib.describeError(0, null);
@@ -162,10 +192,12 @@ describe("web helpers (web/lib.js)", () => {
       message: "Too many audits from your network.",
       hint: "Wait about 20 seconds, then retry.",
       retry: true,
+      wait: 20,
     });
     expect(lib.describeError(429, null, "90").hint).toBe("Wait about 2 minutes, then retry.");
     expect(lib.describeError(429, { message: "Busy", retryAfter: 1 }).hint).toBe("Wait about 1 second, then retry.");
-    expect(lib.describeError(429, null, "soon")).toMatchObject({ message: "Too many audits are running right now.", hint: "Wait a few seconds, then retry." });
+    expect(lib.describeError(429, null, "soon")).toMatchObject({ message: "Too many audits are running right now.", hint: "Wait a few seconds, then retry.", wait: null });
+    expect(lib.describeError(504, null).wait).toBeNull();
     const timeout = lib.describeError(504, null);
     expect(timeout).toMatchObject({ message: "The audit took too long and was stopped.", retry: true });
     expect(timeout.hint).toMatch(/30-second limit/);
@@ -190,7 +222,19 @@ describe("works on a plain static host (Vercel CDN)", () => {
       expect(source).not.toMatch(/127\.0\.0\.1|:4100|npm run|runs on your machine/i);
     }
     const paths = [...html.matchAll(/\b(?:src|href|action)="([^"#][^"]*)"/g)].map((m) => m[1]);
-    expect(paths.sort()).toEqual(["/app.js", "/report", "/styles.css", "data:,"]);
+    expect([...new Set(paths)].sort()).toEqual([
+      "/",
+      "/app.js",
+      "/example-report.html",
+      "/fonts/barlow-condensed-latin-600-normal.woff2",
+      "/fonts/fonts.css",
+      "/fonts/ibm-plex-mono-latin-400-normal.woff2",
+      "/report",
+      "/report?url=https%3A%2F%2Flinear.app",
+      "/report?url=https%3A%2F%2Freact.dev",
+      "/styles.css",
+      "data:,",
+    ]);
     expect([...appJs.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1])).toEqual(["./lib.js"]);
   });
 
@@ -215,11 +259,33 @@ describe("served by the web server", () => {
       ["/app.js", /javascript/],
       ["/lib.js", /javascript/],
       ["/styles.css", /text\/css/],
+      ["/fonts/fonts.css", /text\/css/],
+      ["/example-report.html", /text\/html/],
     ];
     for (const [path, type] of expected) {
       const res = await fetch(srv.origin + path);
       expect(res.status, path).toBe(200);
       expect(res.headers.get("content-type"), path).toMatch(type);
     }
+    expect((await fetch(srv.origin + "/fonts/barlow-condensed-latin-600-normal.woff2")).status).toBe(200);
+  });
+});
+
+describe("example report on the idle page", () => {
+  it("is exactly the current renderer output for examples/sample-report.json (regenerate when the renderer changes)", () => {
+    const sample = JSON.parse(readFileSync(new URL("../examples/sample-report.json", import.meta.url), "utf8")) as Report;
+    expect(read("example-report.html")).toBe(renderHtml(sample));
+  });
+});
+
+describe("429 countdown", () => {
+  it("disables Retry until the wait is over and announces start and end only", () => {
+    expect(appJs).toMatch(/retry\.disabled = left > 0;/);
+    expect(appJs).toMatch(/Retry in \$\{left\} s/);
+    expect(appJs).toMatch(/You can retry the audit now\./);
+    // The ticking label is on the button, not in the live region.
+    const tick = appJs.slice(appJs.indexOf("const tick = () =>"), appJs.indexOf("tick();"));
+    expect(tick.match(/status\.textContent/g)).toHaveLength(1);
+    expect(tick).toMatch(/if \(left === 0\)[\s\S]*status\.textContent/);
   });
 });

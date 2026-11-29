@@ -1,236 +1,297 @@
 /**
- * Section builders for the HTML report. Every report string goes through esc() or safeHref().
- * Owner: Frontend engineer.
+ * Section builders for the HTML report ("inspection sheet").
+ * Every report string goes through esc() or safeHref(). Owner: Frontend engineer.
  */
 import { TOOL_NAME } from "../constants.js";
-import type { CategoryScore, CheckResult, PageSummary, Report, ResourceSummary } from "../types.js";
+import type { CategoryScore, CheckResult, Report, ResourceSummary } from "../types.js";
 import { esc, safeHref } from "./escape.js";
-import { clampPct, fmtBytes, fmtNum, httpStatusText, SEVERITY_LABEL, statusBadge } from "./format.js";
+import {
+  bandFor,
+  clampPct,
+  fmtBytes,
+  fmtDate,
+  fmtNum,
+  GRADE_BANDS,
+  GRADE_VERDICT,
+  gradeKey,
+  hostOf,
+  pad2,
+  SEVERITY_LABEL,
+  STATUS_META,
+  statusBadge,
+} from "./format.js";
 
-/** How many fixes the "Top fixes" list shows. */
-export const TOP_FIXES_LIMIT = 5;
-
-/** Stable DOM id for a check, used by the fixes list links. */
+/** Stable DOM id for a check. */
 export function anchorFor(checkId: string): string {
   return `check-${checkId.replace(/[^a-z0-9-]/gi, "-")}`;
 }
-
-const NAV: Array<[id: string, label: string]> = [
-  ["score", "Score"],
-  ["categories", "Categories"],
-  ["fixes", "Top fixes"],
-  ["findings", "Findings"],
-  ["pages", "Pages"],
-  ["resources", "Resources"],
-  ["warnings", "Warnings"],
-  ["scoring", "Scoring"],
-  ["limits", "Limits"],
-];
 
 const linkOrText = (url: string): string => {
   const href = safeHref(url);
   return href ? `<a href="${href}" rel="noopener noreferrer">${esc(url)}</a>` : esc(url);
 };
 
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/* ------------------------------------------------------------------ */
+/* Masthead                                                            */
+/* ------------------------------------------------------------------ */
+
 export function headerSection(report: Report): string {
-  const generated = esc(report.generatedAt);
   const local = report.meta.isLocal
-    ? `<p class="notice">Local target: HTTPS checks do not apply to this audit.</p>`
+    ? `<p class="notice"><span aria-hidden="true">ⓘ</span> Local target: HTTPS checks do not apply to this audit.</p>`
     : "";
-  const toc = NAV.map(([id, label]) => `<li><a href="#${id}">${esc(label)}</a></li>`).join("");
-  return `<header class="site-header">
-  <h1>${esc(TOOL_NAME)} report</h1>
+  return `<header class="masthead">
+  <h1><span class="kicker">${esc(TOOL_NAME)} report</span> <span class="target">${esc(hostOf(report.finalUrl))}</span></h1>
   <dl class="meta">
-    <dt>Audited URL</dt><dd>${linkOrText(report.url)}</dd>
-    <dt>Final URL</dt><dd>${linkOrText(report.finalUrl)}</dd>
-    <dt>Generated</dt><dd><time datetime="${generated}">${generated}</time></dd>
-    <dt>Tool</dt><dd>${esc(TOOL_NAME)} v${esc(report.toolVersion)}</dd>
+    <div><dt>Audited URL</dt><dd>${linkOrText(report.url)}</dd></div>
+    <div><dt>Final URL</dt><dd>${linkOrText(report.finalUrl)}</dd></div>
+    <div><dt>Generated</dt><dd><time datetime="${esc(report.generatedAt)}">${esc(fmtDate(report.generatedAt))}</time></dd></div>
+    <div><dt>Tool</dt><dd>${esc(TOOL_NAME)} v${esc(report.toolVersion)}</dd></div>
   </dl>
   ${local}
-  <nav aria-label="Report sections"><ul class="toc">${toc}</ul></nav>
 </header>`;
 }
 
+/* ------------------------------------------------------------------ */
+/* Score hero: readout + grade stamp + gauge + tally                   */
+/* ------------------------------------------------------------------ */
+
+function tally(checks: CheckResult[]): Record<CheckResult["status"], number> {
+  const t = { pass: 0, partial: 0, fail: 0, na: 0 };
+  for (const c of checks) t[c.status] += 1;
+  return t;
+}
+
+function gauge(score: number, grade: string): string {
+  const bands = GRADE_BANDS.map(
+    (b) =>
+      `<span class="band band-${b.grade}${b.grade === grade ? " is-current" : ""}" style="width:${b.to - b.from}%">${b.grade}</span>`,
+  ).join("");
+  const ticks = [0, 20, 40, 60, 80, 100].map((t) => `<span style="left:${t}%">${t}</span>`).join("");
+  return `<div class="gauge" aria-hidden="true">
+    <div class="bands">${bands}</div>
+    <span class="needle" style="left:${clampPct(score)}%"></span>
+    <div class="ticks">${ticks}</div>
+  </div>`;
+}
+
 export function scoreSection(report: Report): string {
-  return `<section id="score" class="card" aria-labelledby="score-title">
-  <h2 id="score-title">Score</h2>
-  <div class="score-row">
+  const g = gradeKey(report.grade);
+  const verdict = g === "x" ? "" : GRADE_VERDICT[report.grade];
+  const t = tally(report.checks);
+  const warn = report.meta.warnings.length
+    ? `<p class="alert"><span aria-hidden="true">⚠</span> ${plural(report.meta.warnings.length, "crawl warning")}: see <a href="#crawl">Crawl log</a>.</p>`
+    : "";
+  const items = (["fail", "partial", "pass", "na"] as const)
+    .map((s) => `<li class="${STATUS_META[s].cls}"><span class="glyph" aria-hidden="true">${STATUS_META[s].icon}</span><b>${t[s]}</b> ${STATUS_META[s].label.toLowerCase()}</li>`)
+    .join("");
+  return `<section id="score" class="hero" aria-labelledby="score-title">
+  <h2 id="score-title" class="label">Score</h2>
+  <div class="readout">
     <p class="score"><span class="score-value">${esc(report.score)}</span><span class="score-max">/100</span></p>
-    <p class="grade">Grade <span class="grade-letter">${esc(report.grade)}</span></p>
+    <p class="stamp grade-${g}"><span class="stamp-label">Grade</span><span class="grade-letter">${esc(report.grade)}</span></p>
+    <div class="verdict">
+      <p class="verdict-line">${esc(verdict)}</p>
+      <ul class="tally" aria-label="Checks by status">${items}</ul>
+    </div>
   </div>
-  <div class="bar bar-lg" aria-hidden="true"><span style="width:${clampPct(report.score)}%"></span></div>
+  ${gauge(report.score, g)}
+  ${warn}
 </section>`;
 }
 
-export function categoriesSection(categories: CategoryScore[]): string {
-  const items = categories
+/* ------------------------------------------------------------------ */
+/* Category scorecard                                                  */
+/* ------------------------------------------------------------------ */
+
+export function categoriesSection(categories: CategoryScore[], checks: CheckResult[] = []): string {
+  const cells = categories
     .map((c) => {
+      const own = checks.filter((k) => k.category === c.category);
+      const strip = own.length
+        ? `<p class="strip" aria-label="${esc(own.map((k) => `${k.title}: ${STATUS_META[k.status].label}`).join("; "))}">${own
+            .map((k) => `<span class="glyph ${STATUS_META[k.status].cls}" aria-hidden="true">${STATUS_META[k.status].icon}</span>`)
+            .join("")}</p>`
+        : "";
       if (c.percent === null) {
-        return `<li class="cat">
-    <div class="cat-head"><span class="cat-name">${esc(c.label)}</span><span class="cat-score">N/A</span></div>
-    <p class="muted">Every check in this category is not applicable to this site.</p>
-  </li>`;
+        return `<li class="cat is-na">
+      <p class="cat-name">${esc(c.label)}</p>
+      <p class="cat-pct"><span class="num">N/A</span></p>
+      <p class="cat-pts">Every check in this category is not applicable to this site.</p>
+      <div class="meter meter-na" aria-hidden="true"></div>
+      ${strip}
+    </li>`;
       }
+      const pct = clampPct(c.percent);
       return `<li class="cat">
-    <div class="cat-head"><span class="cat-name">${esc(c.label)}</span><span class="cat-score">${clampPct(c.percent)}% (${fmtNum(c.earned)} / ${fmtNum(c.possible)} pts)</span></div>
-    <div class="bar" aria-hidden="true"><span style="width:${clampPct(c.percent)}%"></span></div>
-  </li>`;
+      <p class="cat-name">${esc(c.label)}</p>
+      <p class="cat-pct"><span class="num">${pct}</span><span class="unit">%</span></p>
+      <p class="cat-pts">${fmtNum(c.earned)} / ${fmtNum(c.possible)} pts</p>
+      <div class="meter" aria-hidden="true"><span class="fill band-${bandFor(pct)}" style="width:${pct}%"></span></div>
+      ${strip}
+    </li>`;
     })
     .join("");
-  return `<section id="categories" class="card" aria-labelledby="categories-title">
-  <h2 id="categories-title">Categories</h2>
-  <p class="muted">Points count only checks that apply to this site. N/A checks are left out.</p>
-  <ul class="cat-list">${items}</ul>
+  return `<section id="categories" class="scorecard" aria-labelledby="categories-title">
+  <h2 id="categories-title" class="label">Categories</h2>
+  <ol class="cats">${cells}</ol>
+  <p class="note">Percent of the points that apply to this site. N/A checks are left out.</p>
 </section>`;
 }
 
-/** Checks that lost points, largest loss first. Ties keep the fixed check order. */
-export function topFixes(checks: CheckResult[], limit = TOP_FIXES_LIMIT) {
+/* ------------------------------------------------------------------ */
+/* Problems first                                                      */
+/* ------------------------------------------------------------------ */
+
+/** Checks that lost points: largest loss first, fail before partial, then the fixed check order. */
+export function topFixes(checks: CheckResult[]) {
+  const rank = { fail: 0, partial: 1, pass: 2, na: 3 } as const;
   return checks
     .map((check, index) => ({ check, index, lost: check.weight - check.earned }))
-    .filter(({ check, lost }) => check.status !== "na" && check.status !== "pass" && lost > 0)
-    .sort((a, b) => b.lost - a.lost || a.index - b.index)
-    .slice(0, limit);
+    .filter(({ check, lost }) => (check.status === "fail" || check.status === "partial") && lost > 0)
+    .sort((a, b) => b.lost - a.lost || rank[a.check.status] - rank[b.check.status] || a.index - b.index);
 }
 
-export function topFixesSection(checks: CheckResult[]): string {
-  const picked = topFixes(checks);
-  const body =
-    picked.length === 0
-      ? `<p>No fixes needed: every applicable check passes.</p>`
-      : `<ol class="fixes">${picked
-          .map(
-            ({ check, lost }) => `<li>
-      <p class="fix-title"><a href="#${anchorFor(check.id)}">${esc(check.title)}</a> <span class="pts">${fmtNum(lost)} pts lost</span></p>
-      ${check.fix.trim() ? `<p class="fix">${esc(check.fix)}</p>` : ""}
-    </li>`,
-          )
-          .join("")}</ol>`;
-  return `<section id="fixes" class="card" aria-labelledby="fixes-title">
-  <h2 id="fixes-title">Top fixes</h2>
-  <p class="muted">Ordered by points lost. Each title links to its finding.</p>
+function evidenceList(lines: string[]): string {
+  return lines.length
+    ? `<ul class="evidence">${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`
+    : `<p class="evidence evidence-empty">No evidence recorded.</p>`;
+}
+
+function categoryLabel(report: Report, check: CheckResult): string {
+  return report.categories.find((c) => c.category === check.category)?.label ?? check.category;
+}
+
+export function problemsSection(report: Report): string {
+  const picked = topFixes(report.checks);
+  if (picked.length === 0) {
+    return `<section id="problems" class="problems" aria-labelledby="problems-title">
+  <h2 id="problems-title" class="section-title">Needs work <span class="count">0</span></h2>
+  <p class="all-clear"><span class="glyph st-pass" aria-hidden="true">✓</span> No fixes needed: every applicable check passes.</p>
+</section>`;
+  }
+  const items = picked
+    .map(({ check, lost }, i) => {
+      const fix = check.fix.trim() ? `<div class="f-col"><p class="f-label">Fix</p><p class="fix">${esc(check.fix)}</p></div>` : "";
+      return `<li class="finding is-${check.status}" id="${anchorFor(check.id)}">
+    <p class="f-no" aria-hidden="true">${pad2(i + 1)}</p>
+    <div class="f-main">
+      <div class="f-head">
+        <h3 class="f-title">${esc(check.title)}</h3>
+        <p class="f-loss"><span aria-hidden="true">−</span>${fmtNum(lost)} pts<span class="sr-only"> lost</span></p>
+      </div>
+      <p class="f-meta">${statusBadge(check.status)}<span>${esc(categoryLabel(report, check))}</span><span>Severity: ${esc(SEVERITY_LABEL[check.severity])}</span><span>${fmtNum(check.earned)} / ${fmtNum(check.weight)} pts</span></p>
+      <div class="f-body">
+        <div class="f-col"><p class="f-label">Evidence</p>${evidenceList(check.evidence)}</div>
+        ${fix}
+      </div>
+    </div>
+  </li>`;
+    })
+    .join("");
+  return `<section id="problems" class="problems" aria-labelledby="problems-title">
+  <h2 id="problems-title" class="section-title">Needs work <span class="count">${picked.length}</span></h2>
+  <p class="note">Ordered by points lost: fix these first.</p>
+  <ol class="findings">${items}</ol>
+</section>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Passing + N/A checks, collapsed                                     */
+/* ------------------------------------------------------------------ */
+
+export function passingSection(report: Report): string {
+  const rows = report.checks.filter((c) => c.status === "pass" || c.status === "na");
+  const nPass = rows.filter((c) => c.status === "pass").length;
+  const nNa = rows.length - nPass;
+  const title = nNa ? `Passing and N/A <span class="count">${nPass} + ${nNa}</span>` : `Passing <span class="count">${nPass}</span>`;
+  const body = rows.length
+    ? `<ul class="passlist">${rows
+        .map(
+          (c) => `<li id="${anchorFor(c.id)}"><details>
+      <summary>${statusBadge(c.status)}<span class="p-title">${esc(c.title)}</span><span class="p-cat">${esc(categoryLabel(report, c))}</span><span class="p-pts">${c.status === "na" ? "Not counted" : `${fmtNum(c.earned)} / ${fmtNum(c.weight)} pts`}</span></summary>
+      ${evidenceList(c.evidence)}
+    </details></li>`,
+        )
+        .join("")}</ul>`
+    : `<p class="note">No checks pass yet.</p>`;
+  return `<section id="passing" class="passing" aria-labelledby="passing-title">
+  <h2 id="passing-title" class="section-title">${title}</h2>
+  ${rows.length ? `<p class="note">Open a row to see its evidence.</p>` : ""}
   ${body}
 </section>`;
 }
 
-function findingItem(check: CheckResult): string {
-  const evidence =
-    check.evidence.length > 0
-      ? `<ul class="evidence">${check.evidence.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>`
-      : `<p class="muted">No evidence recorded.</p>`;
-  const fix = check.fix.trim() ? `<p class="label">Fix</p><p class="fix">${esc(check.fix)}</p>` : "";
-  const points =
-    check.status === "na"
-      ? `<span class="pts">Not counted</span>`
-      : `<span class="pts">${fmtNum(check.earned)} / ${fmtNum(check.weight)} pts</span>`;
-  return `<li class="finding" id="${anchorFor(check.id)}">
-    <h4>${esc(check.title)}</h4>
-    <p class="finding-meta">${statusBadge(check.status)} <span class="badge sev">Severity: ${esc(SEVERITY_LABEL[check.severity])}</span> ${points}</p>
-    <p class="label">Evidence</p>
-    ${evidence}
-    ${fix}
-  </li>`;
+/* ------------------------------------------------------------------ */
+/* Crawl log: pages, resources, warnings                               */
+/* ------------------------------------------------------------------ */
+
+function statusCell(status: number): string {
+  const ok = status >= 200 && status < 300;
+  const cls = ok ? "http-ok" : "http-bad";
+  const text = status === 0 ? "ERR" : String(status);
+  return `<td class="c-http ${cls}" data-label="HTTP"><span class="sr-only">HTTP status </span>${ok ? "" : `<span aria-hidden="true">✕ </span>`}${esc(text)}</td>`;
 }
 
-export function findingsSection(report: Report): string {
-  const groups = report.categories
-    .map((cat) => {
-      const checks = report.checks.filter((c) => c.category === cat.category);
-      if (checks.length === 0) return "";
-      const headingId = `findings-${anchorFor(cat.category)}`;
-      return `<section class="group" aria-labelledby="${headingId}">
-    <h3 id="${headingId}">${esc(cat.label)}</h3>
-    <ol class="findings">${checks.map(findingItem).join("")}</ol>
-  </section>`;
-    })
-    .join("");
-  return `<section id="findings" class="card" aria-labelledby="findings-title">
-  <h2 id="findings-title">Findings</h2>
-  ${groups}
-</section>`;
-}
-
-export function pagesSection(pages: PageSummary[]): string {
-  if (pages.length === 0) {
-    return `<section id="pages" class="card" aria-labelledby="pages-title"><h2 id="pages-title">Pages fetched</h2><p>No pages were fetched.</p></section>`;
-  }
-  const rows = pages
+export function crawlSection(report: Report): string {
+  const pageRows = report.pages
     .map((p) => {
-      const redirected =
-        p.url !== p.finalUrl ? `<br><span class="muted">redirected from ${esc(p.url)}</span>` : "";
-      return `<tr>
-        <td data-label="Role">${esc(p.role)}</td>
-        <td data-label="Page">${linkOrText(p.finalUrl)}${redirected}</td>
-        <td data-label="Status">${esc(httpStatusText(p.status))}</td>
-        <td data-label="Time">${esc(p.ms)} ms</td>
-      </tr>`;
+      const redirected = p.url !== p.finalUrl ? `<span class="redirect">redirected from ${esc(p.url)}</span>` : "";
+      return `<tr><th scope="row" class="c-kind">${esc(p.role)}</th>${statusCell(p.status)}<td class="c-ms">${esc(p.ms)} ms</td><td class="c-size">${esc(fmtBytes(p.bytes))}</td><td class="c-url">${linkOrText(p.finalUrl)}${redirected}</td></tr>`;
     })
     .join("");
-  return `<section id="pages" class="card" aria-labelledby="pages-title">
-  <h2 id="pages-title">Pages fetched</h2>
-  <table>
-    <thead><tr><th scope="col">Role</th><th scope="col">Page</th><th scope="col">Status</th><th scope="col">Time</th></tr></thead>
-    <tbody>${rows}</tbody>
-  </table>
-</section>`;
-}
-
-export function resourcesSection(resources: Report["meta"]["resources"]): string {
-  const entries: Array<[string, ResourceSummary | null]> = [
-    ["robots.txt", resources.robots],
-    ["sitemap.xml", resources.sitemap],
-    ["llms.txt", resources.llms],
+  const res: Array<[string, ResourceSummary | null]> = [
+    ["robots.txt", report.meta.resources.robots],
+    ["sitemap.xml", report.meta.resources.sitemap],
+    ["llms.txt", report.meta.resources.llms],
   ];
-  const rows = entries
-    .map(([name, res]) =>
-      res === null
-        ? `<tr><td data-label="File">${esc(name)}</td><td data-label="URL" class="muted">Not requested</td><td data-label="Status">–</td><td data-label="Size">–</td></tr>`
-        : `<tr>
-        <td data-label="File">${esc(name)}</td>
-        <td data-label="URL">${linkOrText(res.url)}</td>
-        <td data-label="Status">${esc(httpStatusText(res.status))}</td>
-        <td data-label="Size">${esc(fmtBytes(res.bytes))}</td>
-      </tr>`,
+  const resRows = res
+    .map(([name, r]) =>
+      r === null
+        ? `<tr><th scope="row" class="c-kind">${esc(name)}</th><td class="c-http">–</td><td class="c-ms">–</td><td class="c-size">–</td><td class="c-url note">Not requested</td></tr>`
+        : `<tr><th scope="row" class="c-kind">${esc(name)}</th>${statusCell(r.status)}<td class="c-ms">–</td><td class="c-size">${esc(fmtBytes(r.bytes))}</td><td class="c-url">${linkOrText(r.url)}</td></tr>`,
     )
     .join("");
-  return `<section id="resources" class="card" aria-labelledby="resources-title">
-  <h2 id="resources-title">Resources</h2>
-  <table>
-    <thead><tr><th scope="col">File</th><th scope="col">URL</th><th scope="col">Status</th><th scope="col">Size</th></tr></thead>
-    <tbody>${rows}</tbody>
+  const warnings = report.meta.warnings.length
+    ? `<ul class="warnings">${report.meta.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`
+    : `<p class="note">No warnings.</p>`;
+  return `<section id="crawl" class="crawl" aria-labelledby="crawl-title">
+  <h2 id="crawl-title" class="section-title">Crawl log</h2>
+  <table class="log">
+    <caption class="sr-only">Pages and files fetched</caption>
+    <thead><tr><th scope="col">Fetched</th><th scope="col">HTTP</th><th scope="col">Time</th><th scope="col">Size</th><th scope="col">URL</th></tr></thead>
+    <tbody>${pageRows}${resRows}</tbody>
   </table>
+  <h3 class="sub-title">Warnings</h3>
+  ${warnings}
 </section>`;
 }
 
-export function warningsSection(warnings: string[]): string {
-  const body =
-    warnings.length === 0
-      ? `<p>No warnings.</p>`
-      : `<ul>${warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`;
-  return `<section id="warnings" class="card" aria-labelledby="warnings-title">
-  <h2 id="warnings-title">Warnings</h2>
-  ${body}
-</section>`;
-}
+/* ------------------------------------------------------------------ */
+/* Method and limits                                                   */
+/* ------------------------------------------------------------------ */
 
-export function scoringSection(meta: Report["meta"]): string {
-  return `<section id="scoring" class="card" aria-labelledby="scoring-title">
-  <h2 id="scoring-title">Scoring rules</h2>
-  <p>${esc(meta.scoring)}</p>
-  <dl class="meta">
-    <dt>Audit time</dt><dd>${esc(meta.durationMs)} ms</dd>
-    <dt>User agent</dt><dd>${esc(meta.userAgent)}</dd>
-  </dl>
-</section>`;
-}
-
-export function limitsSection(): string {
-  return `<section id="limits" class="card" aria-labelledby="limits-title">
-  <h2 id="limits-title">Limits of v1</h2>
-  <ul>
-    <li>Static HTML only: pages are read as served. No JavaScript is run, so content added by scripts is not seen.</li>
-    <li>Up to 5 pages per audit, including the home page.</li>
-    <li>The score is a proxy for how ready the site is for AI agents, not a guarantee of how any agent will behave on the site.</li>
-  </ul>
+export function methodSection(meta: Report["meta"]): string {
+  return `<section id="method" class="method" aria-labelledby="method-title">
+  <h2 id="method-title" class="section-title">Method and limits</h2>
+  <div class="method-grid">
+    <div>
+      <h3 class="sub-title">Scoring rules</h3>
+      <p>${esc(meta.scoring)}</p>
+      <dl class="kv">
+        <div><dt>Audit time</dt><dd>${esc(meta.durationMs)} ms</dd></div>
+        <div><dt>User agent</dt><dd>${esc(meta.userAgent)}</dd></div>
+      </dl>
+    </div>
+    <div id="limits">
+      <h3 class="sub-title">Limits of v1</h3>
+      <ul class="limits">
+        <li>Static HTML only: pages are read as served. No JavaScript is run, so content added by scripts is not seen.</li>
+        <li>Up to 5 pages per audit, including the home page.</li>
+        <li>The score is a proxy for how ready the site is for AI agents, not a guarantee of how any agent will behave on the site.</li>
+      </ul>
+    </div>
+  </div>
 </section>`;
 }
