@@ -1,0 +1,56 @@
+{
+  "name": "viktor-aeo",
+  "version": "0.1.0",
+  "description": "viktor-AEO: Lighthouse for AI agents. Static audit of how well a public website can be understood, trusted and used by AI agents (CLI + local web UI).",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/afistapratama12/viktor-aeo.git"
+  },
+  "homepage": "https://github.com/afistapratama12/viktor-aeo#readme",
+  "bugs": {
+    "url": "https://github.com/afistapratama12/viktor-aeo/issues"
+  },
+  "keywords": [
+    "aeo",
+    "ai-agents",
+    "llms-txt",
+    "audit",
+    "cli",
+    "seo",
+    "structured-data"
+  ],
+  "private": true,
+  "type": "module",
+  "bin": {
+    "viktor-aeo": "dist/cli.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "audit": "tsx src/cli.ts",
+    "dev": "tsx src/server.ts",
+    "dev:local": "tsx src/server.ts --allow-local",
+    "start": "node dist/server.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "serve:fixtures": "tsx scripts/serve-fixtures.ts",
+    "demo": "tsx scripts/demo.ts",
+    "sample": "tsx scripts/sample-report.ts"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "linkedom": "^0.18.15"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "files": [
+    "dist",
+    "web"
+  ]
+}

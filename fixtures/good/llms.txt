@@ -1,0 +1,10 @@
+# Lumen Notes
+
+> Lumen Notes is a note-taking app for small teams: shared notebooks, offline sync and plain-text export.
+
+## Key pages
+
+- [Pricing]({{ORIGIN}}/pricing): Free and Team plans with monthly prices.
+- [Docs]({{ORIGIN}}/docs): Setup, sync, export and the REST API.
+- [FAQ]({{ORIGIN}}/faq): Billing, data retention and security answers.
+- [Contact]({{ORIGIN}}/contact): Email support and sales.

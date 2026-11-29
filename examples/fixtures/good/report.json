@@ -1,0 +1,282 @@
+{
+  "url": "http://good.fixture.localhost/",
+  "finalUrl": "http://good.fixture.localhost/",
+  "generatedAt": "2026-11-29T05:38:41.740Z",
+  "toolVersion": "0.1.0",
+  "score": 100,
+  "grade": "A",
+  "categories": [
+    {
+      "category": "discoverability",
+      "label": "Discoverability",
+      "earned": 25,
+      "possible": 25,
+      "max": 25,
+      "percent": 100
+    },
+    {
+      "category": "structure",
+      "label": "Structure",
+      "earned": 30,
+      "possible": 30,
+      "max": 30,
+      "percent": 100
+    },
+    {
+      "category": "actionability",
+      "label": "Actionability",
+      "earned": 30,
+      "possible": 30,
+      "max": 30,
+      "percent": 100
+    },
+    {
+      "category": "trust",
+      "label": "Trust",
+      "earned": 7,
+      "possible": 7,
+      "max": 15,
+      "percent": 100
+    }
+  ],
+  "checks": [
+    {
+      "id": "llms-txt",
+      "category": "discoverability",
+      "title": "llms.txt exists and lists key pages",
+      "status": "pass",
+      "weight": 5,
+      "earned": 5,
+      "evidence": [
+        "http://good.fixture.localhost/llms.txt: HTTP 200, 452 bytes",
+        "H1: \"# Lumen Notes\"",
+        "4 markdown link(s); key pages linked: pricing, docs, faq, contact"
+      ],
+      "fix": "",
+      "severity": "info"
+    },
+    {
+      "id": "robots-ai",
+      "category": "discoverability",
+      "title": "robots.txt does not block AI crawlers",
+      "status": "pass",
+      "weight": 10,
+      "earned": 10,
+      "evidence": [
+        "http://good.fixture.localhost/robots.txt: none of GPTBot, ClaudeBot, PerplexityBot, Google-Extended is blocked"
+      ],
+      "fix": "",
+      "severity": "info"
+    },
+    {
+      "id": "sitemap",
+      "category": "discoverability",
+      "title": "sitemap.xml lists important pages",
+      "status": "pass",
+      "weight": 10,
+      "earned": 10,
+      "evidence": [
+        "http://good.fixture.localhost/sitemap.xml: 5 URL(s)",
+        "home page listed",
+        "key pages: http://good.fixture.localhost/pricing, http://good.fixture.localhost/docs, http://good.fixture.localhost/faq, http://good.fixture.localhost/contact",
+        "0 of 5 URL(s) are archive/tag/pagination pages (0%)"
+      ],
+      "fix": "",
+      "severity": "info"
+    },
+    {
+      "id": "landmarks",
+      "category": "structure",
+      "title": "Semantic landmarks (header, nav, main, one h1)",
+      "status": "pass",
+      "weight": 8,
+      "earned": 8,
+      "evidence": [
+        "100% of landmarks present across 5 page(s)"
+      ],
+      "fix": "",
+      "severity": "info"
+    },
+    {
+      "id": "json-ld",
+      "category": "structure",
+      "title": "Valid JSON-LD structured data",
+      "status": "pass",
+      "weight": 8,
+      "earned": 8,
+      "evidence": [
+        "4 JSON-LD block(s) on 4 page(s); 0 invalid",
+        "types: Organization, WebSite, SoftwareApplication, Product, TechArticle, FAQPage"
+      ],
+      "fix": "",
+      "severity": "info"
+    },
+    {
+      "id": "meta-og",
+      "category": "structure",
+      "title": "Unique title, meta description and Open Graph",
+      "status": "pass",
+      "weight": 7,
+      "earned": 7,
+      "evidence": [
+        "5 page(s): unique title + description, og:title + og:description present"
+      ],
+      "fix": "",
+      "severity": "info"
+    },
+    {
+      "id": "no-js-content",
+      "category": "structure",
+      "title": "Key content present without JavaScript",
+      "status": "pass",
+      "weight": 7,
+      "earned": 7,
+      "evidence": [
+        "home: 761 chars of visible text without JavaScript",
+        "pricing (/pricing): price text present in static HTML"
+      ],
+      "fix": "",
+      "severity": "info"
+    },
+    {
+      "id": "pricing-next-step",
+      "category": "actionability",
+      "title": "Pricing or a clear next step is public",
+      "status": "pass",
+      "weight": 10,
+      "earned": 10,
+      "evidence": [
+        "pricing page: http://good.fixture.localhost/pricing",
+        "pricing (/pricing): \"$0 forever for up to 3 members and 1 GB\""
+      ],
+      "fix": "",
+      "severity": "info"
+    },
+    {
+      "id": "docs-faq",
+      "category": "actionability",
+      "title": "Docs/FAQ have stable, deep-linkable URLs",
+      "status": "pass",
+      "weight": 10,
+      "earned": 10,
+      "evidence": [
+        "docs (/docs): 4 h2/h3, 4 with id",
+        "http://good.fixture.localhost/docs#install",
+        "http://good.fixture.localhost/docs#sync"
+      ],
+      "fix": "",
+      "severity": "info"
+    },
+    {
+      "id": "contact",
+      "category": "actionability",
+      "title": "Contact/support is machine-findable",
+      "status": "pass",
+      "weight": 10,
+      "earned": 10,
+      "evidence": [
+        "home (/): mailto:hello@lumennotes.example"
+      ],
+      "fix": "",
+      "severity": "info"
+    },
+    {
+      "id": "https-canonical",
+      "category": "trust",
+      "title": "HTTPS and canonical URLs",
+      "status": "na",
+      "weight": 8,
+      "earned": 0,
+      "evidence": [
+        "localhost — HTTPS not applicable"
+      ],
+      "fix": "",
+      "severity": "info"
+    },
+    {
+      "id": "freshness-author",
+      "category": "trust",
+      "title": "Freshness and author/organization visible",
+      "status": "pass",
+      "weight": 7,
+      "earned": 7,
+      "evidence": [
+        "newest date: 2026-11-20 (home (/) article:modified_time)",
+        "author/org: home (/) meta author \"Lumen Labs\""
+      ],
+      "fix": "",
+      "severity": "info"
+    }
+  ],
+  "pages": [
+    {
+      "role": "home",
+      "url": "http://good.fixture.localhost/",
+      "finalUrl": "http://good.fixture.localhost/",
+      "status": 200,
+      "ms": 8,
+      "bytes": 2682,
+      "title": "Lumen Notes — shared notes for small teams"
+    },
+    {
+      "role": "pricing",
+      "url": "http://good.fixture.localhost/pricing",
+      "finalUrl": "http://good.fixture.localhost/pricing",
+      "status": 200,
+      "ms": 3,
+      "bytes": 1953,
+      "title": "Pricing — Lumen Notes"
+    },
+    {
+      "role": "docs",
+      "url": "http://good.fixture.localhost/docs",
+      "finalUrl": "http://good.fixture.localhost/docs",
+      "status": 200,
+      "ms": 3,
+      "bytes": 1961,
+      "title": "Docs — Lumen Notes"
+    },
+    {
+      "role": "faq",
+      "url": "http://good.fixture.localhost/faq",
+      "finalUrl": "http://good.fixture.localhost/faq",
+      "status": 200,
+      "ms": 3,
+      "bytes": 1880,
+      "title": "FAQ — Lumen Notes"
+    },
+    {
+      "role": "contact",
+      "url": "http://good.fixture.localhost/contact",
+      "finalUrl": "http://good.fixture.localhost/contact",
+      "status": 200,
+      "ms": 2,
+      "bytes": 1680,
+      "title": "Contact — Lumen Notes"
+    }
+  ],
+  "meta": {
+    "durationMs": 22,
+    "userAgent": "viktor-aeo/0.1.0 (+https://github.com/afistapratama12/viktor-aeo; static audit, no JS)",
+    "isLocal": true,
+    "resources": {
+      "robots": {
+        "url": "http://good.fixture.localhost/robots.txt",
+        "status": 200,
+        "bytes": 68
+      },
+      "sitemap": {
+        "url": "http://good.fixture.localhost/sitemap.xml",
+        "status": 200,
+        "bytes": 516
+      },
+      "llms": {
+        "url": "http://good.fixture.localhost/llms.txt",
+        "status": 200,
+        "bytes": 452
+      }
+    },
+    "warnings": [],
+    "scoring": "pass = 1, partial = 0.5, fail = 0, N/A excluded from the denominator. Score = earned / possible × 100. Grade: A ≥ 90, B 75–89, C 60–74, D 40–59, F < 40."
+  }
+}

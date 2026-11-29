@@ -1,0 +1,263 @@
+{
+  "url": "https://brightdesk.example",
+  "finalUrl": "https://brightdesk.example/",
+  "generatedAt": "2026-11-29T05:00:00.000Z",
+  "toolVersion": "0.1.0",
+  "score": 61,
+  "grade": "C",
+  "categories": [
+    {
+      "category": "discoverability",
+      "label": "Discoverability",
+      "earned": 10,
+      "possible": 25,
+      "max": 25,
+      "percent": 40
+    },
+    {
+      "category": "structure",
+      "label": "Structure",
+      "earned": 23,
+      "possible": 30,
+      "max": 30,
+      "percent": 77
+    },
+    {
+      "category": "actionability",
+      "label": "Actionability",
+      "earned": 20,
+      "possible": 30,
+      "max": 30,
+      "percent": 67
+    },
+    {
+      "category": "trust",
+      "label": "Trust",
+      "earned": 7.5,
+      "possible": 15,
+      "max": 15,
+      "percent": 50
+    }
+  ],
+  "checks": [
+    {
+      "id": "llms-txt",
+      "category": "discoverability",
+      "title": "llms.txt exists and lists key pages",
+      "status": "fail",
+      "weight": 5,
+      "earned": 0,
+      "evidence": [
+        "https://brightdesk.example/llms.txt → 404"
+      ],
+      "fix": "Add /llms.txt: an H1 with the product name, a one-line summary, and markdown links to your pricing, docs and contact pages.",
+      "severity": "warn"
+    },
+    {
+      "id": "robots-ai",
+      "category": "discoverability",
+      "title": "robots.txt does not block AI crawlers",
+      "status": "partial",
+      "weight": 10,
+      "earned": 5,
+      "evidence": [
+        "robots.txt: GPTBot → Disallow: /",
+        "robots.txt: ClaudeBot → Disallow: /",
+        "PerplexityBot, Google-Extended allowed"
+      ],
+      "fix": "Remove the Disallow: / rules for GPTBot and ClaudeBot, or limit them to private paths, so these agents can read public pages.",
+      "severity": "warn"
+    },
+    {
+      "id": "sitemap",
+      "category": "discoverability",
+      "title": "sitemap.xml lists important pages",
+      "status": "partial",
+      "weight": 10,
+      "earned": 5,
+      "evidence": [
+        "https://brightdesk.example/sitemap.xml → 4 URLs",
+        "3 of 4 URLs are archive pages (/tag/, /page/2)",
+        "No pricing, docs or contact URL listed"
+      ],
+      "fix": "List your important pages (pricing, docs/help, contact) in sitemap.xml and drop tag and pagination URLs.",
+      "severity": "warn"
+    },
+    {
+      "id": "landmarks",
+      "category": "structure",
+      "title": "Semantic landmarks (header, nav, main, one h1)",
+      "status": "pass",
+      "weight": 8,
+      "earned": 8,
+      "evidence": [
+        "3 pages: header, nav, main and one h1 on every page"
+      ],
+      "fix": "",
+      "severity": "info"
+    },
+    {
+      "id": "json-ld",
+      "category": "structure",
+      "title": "Valid JSON-LD structured data",
+      "status": "pass",
+      "weight": 8,
+      "earned": 8,
+      "evidence": [
+        "/: Organization (schema.org)"
+      ],
+      "fix": "",
+      "severity": "info"
+    },
+    {
+      "id": "meta-og",
+      "category": "structure",
+      "title": "Unique title, meta description and Open Graph",
+      "status": "partial",
+      "weight": 7,
+      "earned": 3.5,
+      "evidence": [
+        "No og:title / og:description on 3 of 3 pages",
+        "Duplicate title \"Brightdesk\" on / and /pricing"
+      ],
+      "fix": "Give every page its own <title> and meta description, and add og:title and og:description tags.",
+      "severity": "warn"
+    },
+    {
+      "id": "no-js-content",
+      "category": "structure",
+      "title": "Key content present without JavaScript",
+      "status": "partial",
+      "weight": 7,
+      "earned": 3.5,
+      "evidence": [
+        "/: 608 chars of text in static HTML",
+        "/pricing: no price text in static HTML (prices injected by script into #pricing-table)"
+      ],
+      "fix": "Render plan names and prices in the server HTML instead of injecting them with JavaScript.",
+      "severity": "warn"
+    },
+    {
+      "id": "pricing-next-step",
+      "category": "actionability",
+      "title": "Pricing or a clear next step is public",
+      "status": "partial",
+      "weight": 10,
+      "earned": 5,
+      "evidence": [
+        "Pricing page found: /pricing (link text \"Plans\")",
+        "No price text in its static HTML"
+      ],
+      "fix": "Show at least one price or a clear \"Start free trial\" link as plain HTML on /pricing.",
+      "severity": "warn"
+    },
+    {
+      "id": "docs-faq",
+      "category": "actionability",
+      "title": "Docs/FAQ have stable, deep-linkable URLs",
+      "status": "partial",
+      "weight": 10,
+      "earned": 5,
+      "evidence": [
+        "Help page found: /help",
+        "2 h2 headings, none with an id (not deep-linkable)"
+      ],
+      "fix": "Add id attributes to each question heading on /help (e.g. <h2 id=\"cancel\">) so answers can be linked directly.",
+      "severity": "warn"
+    },
+    {
+      "id": "contact",
+      "category": "actionability",
+      "title": "Contact/support is machine-findable",
+      "status": "pass",
+      "weight": 10,
+      "earned": 10,
+      "evidence": [
+        "mailto:team@brightdesk.example on /"
+      ],
+      "fix": "",
+      "severity": "info"
+    },
+    {
+      "id": "https-canonical",
+      "category": "trust",
+      "title": "HTTPS and canonical URLs",
+      "status": "partial",
+      "weight": 8,
+      "earned": 4,
+      "evidence": [
+        "Final URL is https",
+        "No <link rel=canonical> on 3 of 3 pages"
+      ],
+      "fix": "Add an absolute <link rel=\"canonical\"> to every page pointing at its preferred https URL.",
+      "severity": "warn"
+    },
+    {
+      "id": "freshness-author",
+      "category": "trust",
+      "title": "Freshness and author/organization visible",
+      "status": "partial",
+      "weight": 7,
+      "earned": 3.5,
+      "evidence": [
+        "meta author: \"Brightdesk Inc.\"",
+        "No update or publish date found"
+      ],
+      "fix": "Show a \"Last updated\" date with <time datetime=\"…\"> or add dateModified to your JSON-LD.",
+      "severity": "warn"
+    }
+  ],
+  "pages": [
+    {
+      "role": "home",
+      "url": "https://brightdesk.example/",
+      "finalUrl": "https://brightdesk.example/",
+      "status": 200,
+      "ms": 182,
+      "bytes": 2214,
+      "title": "Brightdesk"
+    },
+    {
+      "role": "pricing",
+      "url": "https://brightdesk.example/pricing",
+      "finalUrl": "https://brightdesk.example/pricing",
+      "status": 200,
+      "ms": 97,
+      "bytes": 1003,
+      "title": "Brightdesk"
+    },
+    {
+      "role": "faq",
+      "url": "https://brightdesk.example/help",
+      "finalUrl": "https://brightdesk.example/help",
+      "status": 200,
+      "ms": 88,
+      "bytes": 1120,
+      "title": "Help — Brightdesk"
+    }
+  ],
+  "meta": {
+    "durationMs": 412,
+    "userAgent": "viktor-aeo/0.1.0 (+https://github.com/afistapratama12/viktor-aeo; static audit, no JS)",
+    "isLocal": false,
+    "resources": {
+      "robots": {
+        "url": "https://brightdesk.example/robots.txt",
+        "status": 200,
+        "bytes": 92
+      },
+      "sitemap": {
+        "url": "https://brightdesk.example/sitemap.xml",
+        "status": 200,
+        "bytes": 330
+      },
+      "llms": {
+        "url": "https://brightdesk.example/llms.txt",
+        "status": 404,
+        "bytes": 49
+      }
+    },
+    "warnings": [],
+    "scoring": "pass = 1, partial = 0.5, fail = 0, N/A excluded from the denominator. Score = earned / possible × 100. Grade: A ≥ 90, B 75–89, C 60–74, D 40–59, F < 40."
+  }
+}

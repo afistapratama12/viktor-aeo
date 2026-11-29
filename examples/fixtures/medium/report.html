@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>viktor-AEO report: medium.fixture.localhost — 61/100</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #1a1f26;
+  --muted: #4b5563;
+  --line: #d7dce3;
+  --paper: #f5f7fa;
+  --card: #ffffff;
+  --accent: #1d4ed8;
+  --track: #e3e7ec;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.wrap { max-width: 960px; margin: 0 auto; padding: 16px; }
+header, main, footer, section, nav { min-width: 0; }
+h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 12px; }
+h2 { font-size: 1.25rem; margin: 0 0 12px; }
+h3 { font-size: 1.1rem; margin: 20px 0 8px; }
+h4 { font-size: 1rem; margin: 0 0 6px; }
+p { margin: 0 0 8px; }
+a { color: var(--accent); }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.muted { color: var(--muted); }
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+  margin: 0 0 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.meta {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0 0 12px;
+  font-size: 0.93rem;
+}
+.meta dt { color: var(--muted); }
+.meta dd { margin: 0; }
+.notice {
+  background: #eef4ff;
+  border: 1px solid #b7c9f0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 0 0 12px;
+}
+.toc { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.92rem; }
+.score-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px; }
+.score { margin: 0; }
+.score-value { font-size: 3.5rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.score-max { font-size: 1.25rem; color: var(--muted); margin-left: 4px; }
+.grade { margin: 0; font-size: 1.2rem; }
+.grade-letter { font-weight: 700; }
+.bar { height: 10px; background: var(--track); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+.bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.bar-lg { height: 14px; margin-top: 12px; }
+.cat-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.cat-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.cat-name { font-weight: 600; }
+.cat-score { font-variant-numeric: tabular-nums; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.st-pass { color: #05512a; background: #d4f0dc; border-color: #7bc296; }
+.st-partial { color: #6b3f00; background: #fde9b5; border-color: #d9a441; }
+.st-fail { color: #8a1111; background: #fbd9d9; border-color: #d98383; }
+.st-na { color: #3d4550; background: #e6e9ee; border-color: #aab3bf; }
+.sev { color: #1f2937; background: #ffffff; border-color: #9aa5b4; font-weight: 500; }
+.group { margin-top: 8px; }
+.findings, .fixes { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.finding { border: 1px solid var(--line); border-radius: 8px; padding: 12px; break-inside: avoid; }
+.finding-meta { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0 0 8px; }
+.pts { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.label { margin: 8px 0 2px; font-weight: 600; font-size: 0.9rem; color: var(--muted); }
+.evidence { margin: 0; padding-left: 1.25em; }
+.evidence li { margin: 2px 0; }
+.fix { margin: 0; }
+.fix-title { margin: 0 0 4px; font-weight: 600; }
+.fixes li { break-inside: avoid; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+footer.site-footer { color: var(--muted); font-size: 0.9rem; padding: 0 0 24px; }
+
+@media (max-width: 600px) {
+  .wrap { padding: 12px; }
+  .card { padding: 12px; }
+  .score-value { font-size: 3rem; }
+  .meta { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .meta dt { margin-top: 6px; }
+  table thead { display: none; }
+  table, tbody, tr, td { display: block; width: 100%; }
+  tr { border-bottom: 1px solid var(--line); padding: 6px 0; }
+  td { border: 0; padding: 2px 0; }
+  td::before { content: attr(data-label) ": "; color: var(--muted); font-weight: 600; }
+}
+
+@media print {
+  @page { margin: 14mm; }
+  body { background: #ffffff; color: #000000; font-size: 11pt; }
+  .card { box-shadow: none; border-color: #999999; break-inside: auto; }
+  .finding, .fixes li, tr { break-inside: avoid; }
+  h2, h3, h4 { break-after: avoid; }
+  .toc { display: none; }
+  .notice { background: #ffffff; border-color: #666666; }
+  a { color: #000000; text-decoration: underline; }
+  .bar { border: 1px solid #666666; background: #ffffff; }
+  .bar > span { background: #000000; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="site-header">
+  <h1>viktor-AEO report</h1>
+  <dl class="meta">
+    <dt>Audited URL</dt><dd><a href="http://medium.fixture.localhost/" rel="noopener noreferrer">http://medium.fixture.localhost/</a></dd>
+    <dt>Final URL</dt><dd><a href="http://medium.fixture.localhost/" rel="noopener noreferrer">http://medium.fixture.localhost/</a></dd>
+    <dt>Generated</dt><dd><time datetime="2026-11-29T05:38:41.750Z">2026-11-29T05:38:41.750Z</time></dd>
+    <dt>Tool</dt><dd>viktor-AEO v0.1.0</dd>
+  </dl>
+  <p class="notice">Local target: HTTPS checks do not apply to this audit.</p>
+  <nav aria-label="Report sections"><ul class="toc"><li><a href="#score">Score</a></li><li><a href="#categories">Categories</a></li><li><a href="#fixes">Top fixes</a></li><li><a href="#findings">Findings</a></li><li><a href="#pages">Pages</a></li><li><a href="#resources">Resources</a></li><li><a href="#warnings">Warnings</a></li><li><a href="#scoring">Scoring</a></li><li><a href="#limits">Limits</a></li></ul></nav>
+</header>
+<main id="main">
+<section id="score" class="card" aria-labelledby="score-title">
+  <h2 id="score-title">Score</h2>
+  <div class="score-row">
+    <p class="score"><span class="score-value">61</span><span class="score-max">/100</span></p>
+    <p class="grade">Grade <span class="grade-letter">C</span></p>
+  </div>
+  <div class="bar bar-lg" aria-hidden="true"><span style="width:61%"></span></div>
+</section>
+<section id="categories" class="card" aria-labelledby="categories-title">
+  <h2 id="categories-title">Categories</h2>
+  <p class="muted">Points count only checks that apply to this site. N/A checks are left out.</p>
+  <ul class="cat-list"><li class="cat">
+    <div class="cat-head"><span class="cat-name">Discoverability</span><span class="cat-score">40% (10 / 25 pts)</span></div>
+    <div class="bar" aria-hidden="true"><span style="width:40%"></span></div>
+  </li><li class="cat">
+    <div class="cat-head"><span class="cat-name">Structure</span><span class="cat-score">77% (23 / 30 pts)</span></div>
+    <div class="bar" aria-hidden="true"><span style="width:77%"></span></div>
+  </li><li class="cat">
+    <div class="cat-head"><span class="cat-name">Actionability</span><span class="cat-score">67% (20 / 30 pts)</span></div>
+    <div class="bar" aria-hidden="true"><span style="width:67%"></span></div>
+  </li><li class="cat">
+    <div class="cat-head"><span class="cat-name">Trust</span><span class="cat-score">50% (3.5 / 7 pts)</span></div>
+    <div class="bar" aria-hidden="true"><span style="width:50%"></span></div>
+  </li></ul>
+</section>
+<section id="fixes" class="card" aria-labelledby="fixes-title">
+  <h2 id="fixes-title">Top fixes</h2>
+  <p class="muted">Ordered by points lost. Each title links to its finding.</p>
+  <ol class="fixes"><li>
+      <p class="fix-title"><a href="#check-llms-txt">llms.txt exists and lists key pages</a> <span class="pts">5 pts lost</span></p>
+      <p class="fix">Publish a plain-text /llms.txt: a &#39;# Site name&#39; heading, a one-line summary, and markdown links to your pricing, docs, FAQ and contact pages.</p>
+    </li><li>
+      <p class="fix-title"><a href="#check-robots-ai">robots.txt does not block AI crawlers</a> <span class="pts">5 pts lost</span></p>
+      <p class="fix">Remove &#39;Disallow: /&#39; for the AI crawlers you want to reach your content (GPTBot, ClaudeBot, PerplexityBot, Google-Extended), or add &#39;Allow: /&#39; to their groups. Block only private paths.</p>
+    </li><li>
+      <p class="fix-title"><a href="#check-sitemap">sitemap.xml lists important pages</a> <span class="pts">5 pts lost</span></p>
+      <p class="fix">Update the sitemap: add your pricing, docs, FAQ and contact pages; drop tag/category/pagination URLs so important pages are not buried.</p>
+    </li><li>
+      <p class="fix-title"><a href="#check-pricing-next-step">Pricing or a clear next step is public</a> <span class="pts">5 pts lost</span></p>
+      <p class="fix">Show at least one concrete price or a free plan as plain text in the pricing page HTML (not only via JavaScript), so agents can quote it.</p>
+    </li><li>
+      <p class="fix-title"><a href="#check-docs-faq">Docs/FAQ have stable, deep-linkable URLs</a> <span class="pts">5 pts lost</span></p>
+      <p class="fix">Add an id to every h2/h3 on your docs/FAQ pages (e.g. &lt;h2 id=&quot;billing&quot;&gt;) so agents can link straight to the answer; FAQPage JSON-LD helps too.</p>
+    </li></ol>
+</section>
+<section id="findings" class="card" aria-labelledby="findings-title">
+  <h2 id="findings-title">Findings</h2>
+  <section class="group" aria-labelledby="findings-check-discoverability">
+    <h3 id="findings-check-discoverability">Discoverability</h3>
+    <ol class="findings"><li class="finding" id="check-llms-txt">
+    <h4>llms.txt exists and lists key pages</h4>
+    <p class="finding-meta"><span class="badge st-fail"><span aria-hidden="true">✕</span> Fail</span> <span class="badge sev">Severity: Warning</span> <span class="pts">0 / 5 pts</span></p>
+    <p class="label">Evidence</p>
+    <ul class="evidence"><li>http://medium.fixture.localhost/llms.txt: HTTP 404</li></ul>
+    <p class="label">Fix</p><p class="fix">Publish a plain-text /llms.txt: a &#39;# Site name&#39; heading, a one-line summary, and markdown links to your pricing, docs, FAQ and contact pages.</p>
+  </li><li class="finding" id="check-robots-ai">
+    <h4>robots.txt does not block AI crawlers</h4>
+    <p class="finding-meta"><span class="badge st-partial"><span aria-hidden="true">!</span> Partial</span> <span class="badge sev">Severity: Warning</span> <span class="pts">5 / 10 pts</span></p>
+    <p class="label">Evidence</p>
+    <ul class="evidence"><li>robots.txt: GPTBot → Disallow: /</li><li>robots.txt: ClaudeBot → Disallow: /</li><li>2 of 4 AI crawlers allowed</li></ul>
+    <p class="label">Fix</p><p class="fix">Remove &#39;Disallow: /&#39; for the AI crawlers you want to reach your content (GPTBot, ClaudeBot, PerplexityBot, Google-Extended), or add &#39;Allow: /&#39; to their groups. Block only private paths.</p>
+  </li><li class="finding" id="check-sitemap">
+    <h4>sitemap.xml lists important pages</h4>
+    <p class="finding-meta"><span class="badge st-partial"><span aria-hidden="true">!</span> Partial</span> <span class="badge sev">Severity: Warning</span> <span class="pts">5 / 10 pts</span></p>
+    <p class="label">Evidence</p>
+    <ul class="evidence"><li>http://medium.fixture.localhost/sitemap.xml: 4 URL(s)</li><li>home page listed</li><li>no pricing/docs/faq/contact/about URLs</li><li>3 of 4 URL(s) are archive/tag/pagination pages (75%)</li></ul>
+    <p class="label">Fix</p><p class="fix">Update the sitemap: add your pricing, docs, FAQ and contact pages; drop tag/category/pagination URLs so important pages are not buried.</p>
+  </li></ol>
+  </section><section class="group" aria-labelledby="findings-check-structure">
+    <h3 id="findings-check-structure">Structure</h3>
+    <ol class="findings"><li class="finding" id="check-landmarks">
+    <h4>Semantic landmarks (header, nav, main, one h1)</h4>
+    <p class="finding-meta"><span class="badge st-pass"><span aria-hidden="true">✓</span> Pass</span> <span class="badge sev">Severity: Info</span> <span class="pts">8 / 8 pts</span></p>
+    <p class="label">Evidence</p>
+    <ul class="evidence"><li>100% of landmarks present across 3 page(s)</li></ul>
+    
+  </li><li class="finding" id="check-json-ld">
+    <h4>Valid JSON-LD structured data</h4>
+    <p class="finding-meta"><span class="badge st-pass"><span aria-hidden="true">✓</span> Pass</span> <span class="badge sev">Severity: Info</span> <span class="pts">8 / 8 pts</span></p>
+    <p class="label">Evidence</p>
+    <ul class="evidence"><li>1 JSON-LD block(s) on 1 page(s); 0 invalid</li><li>types: Organization</li></ul>
+    
+  </li><li class="finding" id="check-meta-og">
+    <h4>Unique title, meta description and Open Graph</h4>
+    <p class="finding-meta"><span class="badge st-partial"><span aria-hidden="true">!</span> Partial</span> <span class="badge sev">Severity: Warning</span> <span class="pts">3.5 / 7 pts</span></p>
+    <p class="label">Evidence</p>
+    <ul class="evidence"><li>home (/): missing og:title, og:description</li><li>pricing (/pricing): missing og:title, og:description</li><li>faq (/help): missing og:title, og:description</li><li>duplicate title on 2 pages: &quot;Brightdesk&quot;</li><li>duplicate description on 3 pages: &quot;Brightdesk is a help-desk inbox for growing support teams.&quot;</li></ul>
+    <p class="label">Fix</p><p class="fix">Give every page its own &lt;title&gt; and meta description, and add og:title and og:description tags so agents and link previews can summarise each page correctly.</p>
+  </li><li class="finding" id="check-no-js-content">
+    <h4>Key content present without JavaScript</h4>
+    <p class="finding-meta"><span class="badge st-partial"><span aria-hidden="true">!</span> Partial</span> <span class="badge sev">Severity: Warning</span> <span class="pts">3.5 / 7 pts</span></p>
+    <p class="label">Evidence</p>
+    <ul class="evidence"><li>home: 608 chars of visible text without JavaScript</li><li>pricing (/pricing): no price text in static HTML (rendered by JavaScript?)</li></ul>
+    <p class="label">Fix</p><p class="fix">Server-render your prices (and contact details) instead of injecting them with JavaScript, so agents that read raw HTML can see them.</p>
+  </li></ol>
+  </section><section class="group" aria-labelledby="findings-check-actionability">
+    <h3 id="findings-check-actionability">Actionability</h3>
+    <ol class="findings"><li class="finding" id="check-pricing-next-step">
+    <h4>Pricing or a clear next step is public</h4>
+    <p class="finding-meta"><span class="badge st-partial"><span aria-hidden="true">!</span> Partial</span> <span class="badge sev">Severity: Warning</span> <span class="pts">5 / 10 pts</span></p>
+    <p class="label">Evidence</p>
+    <ul class="evidence"><li>pricing page: http://medium.fixture.localhost/pricing</li><li>no price text (e.g. &quot;$19/mo&quot;, &quot;Free plan&quot;) in the static HTML of the pricing or home page</li></ul>
+    <p class="label">Fix</p><p class="fix">Show at least one concrete price or a free plan as plain text in the pricing page HTML (not only via JavaScript), so agents can quote it.</p>
+  </li><li class="finding" id="check-docs-faq">
+    <h4>Docs/FAQ have stable, deep-linkable URLs</h4>
+    <p class="finding-meta"><span class="badge st-partial"><span aria-hidden="true">!</span> Partial</span> <span class="badge sev">Severity: Warning</span> <span class="pts">5 / 10 pts</span></p>
+    <p class="label">Evidence</p>
+    <ul class="evidence"><li>faq (/help): 2 h2/h3, 0 with id</li></ul>
+    <p class="label">Fix</p><p class="fix">Add an id to every h2/h3 on your docs/FAQ pages (e.g. &lt;h2 id=&quot;billing&quot;&gt;) so agents can link straight to the answer; FAQPage JSON-LD helps too.</p>
+  </li><li class="finding" id="check-contact">
+    <h4>Contact/support is machine-findable</h4>
+    <p class="finding-meta"><span class="badge st-pass"><span aria-hidden="true">✓</span> Pass</span> <span class="badge sev">Severity: Info</span> <span class="pts">10 / 10 pts</span></p>
+    <p class="label">Evidence</p>
+    <ul class="evidence"><li>home (/): mailto:team@brightdesk.example</li></ul>
+    
+  </li></ol>
+  </section><section class="group" aria-labelledby="findings-check-trust">
+    <h3 id="findings-check-trust">Trust</h3>
+    <ol class="findings"><li class="finding" id="check-https-canonical">
+    <h4>HTTPS and canonical URLs</h4>
+    <p class="finding-meta"><span class="badge st-na"><span aria-hidden="true">–</span> N/A</span> <span class="badge sev">Severity: Info</span> <span class="pts">Not counted</span></p>
+    <p class="label">Evidence</p>
+    <ul class="evidence"><li>localhost — HTTPS not applicable</li></ul>
+    
+  </li><li class="finding" id="check-freshness-author">
+    <h4>Freshness and author/organization visible</h4>
+    <p class="finding-meta"><span class="badge st-partial"><span aria-hidden="true">!</span> Partial</span> <span class="badge sev">Severity: Warning</span> <span class="pts">3.5 / 7 pts</span></p>
+    <p class="label">Evidence</p>
+    <ul class="evidence"><li>no date signal (time[datetime], article:*_time, JSON-LD dates, Last-Modified)</li><li>author/org: home (/) meta author &quot;Brightdesk Inc.&quot;</li></ul>
+    <p class="label">Fix</p><p class="fix">Add a visible &quot;last updated&quot; &lt;time datetime=&quot;YYYY-MM-DD&quot;&gt; or JSON-LD dateModified.</p>
+  </li></ol>
+  </section>
+</section>
+<section id="pages" class="card" aria-labelledby="pages-title">
+  <h2 id="pages-title">Pages fetched</h2>
+  <table>
+    <thead><tr><th scope="col">Role</th><th scope="col">Page</th><th scope="col">Status</th><th scope="col">Time</th></tr></thead>
+    <tbody><tr>
+        <td data-label="Role">home</td>
+        <td data-label="Page"><a href="http://medium.fixture.localhost/" rel="noopener noreferrer">http://medium.fixture.localhost/</a></td>
+        <td data-label="Status">200 OK</td>
+        <td data-label="Time">1 ms</td>
+      </tr><tr>
+        <td data-label="Role">pricing</td>
+        <td data-label="Page"><a href="http://medium.fixture.localhost/pricing" rel="noopener noreferrer">http://medium.fixture.localhost/pricing</a></td>
+        <td data-label="Status">200 OK</td>
+        <td data-label="Time">1 ms</td>
+      </tr><tr>
+        <td data-label="Role">faq</td>
+        <td data-label="Page"><a href="http://medium.fixture.localhost/help" rel="noopener noreferrer">http://medium.fixture.localhost/help</a></td>
+        <td data-label="Status">200 OK</td>
+        <td data-label="Time">1 ms</td>
+      </tr></tbody>
+  </table>
+</section>
+<section id="resources" class="card" aria-labelledby="resources-title">
+  <h2 id="resources-title">Resources</h2>
+  <table>
+    <thead><tr><th scope="col">File</th><th scope="col">URL</th><th scope="col">Status</th><th scope="col">Size</th></tr></thead>
+    <tbody><tr>
+        <td data-label="File">robots.txt</td>
+        <td data-label="URL"><a href="http://medium.fixture.localhost/robots.txt" rel="noopener noreferrer">http://medium.fixture.localhost/robots.txt</a></td>
+        <td data-label="Status">200 OK</td>
+        <td data-label="Size">90 B</td>
+      </tr><tr>
+        <td data-label="File">sitemap.xml</td>
+        <td data-label="URL"><a href="http://medium.fixture.localhost/sitemap.xml" rel="noopener noreferrer">http://medium.fixture.localhost/sitemap.xml</a></td>
+        <td data-label="Status">200 OK</td>
+        <td data-label="Size">327 B</td>
+      </tr><tr>
+        <td data-label="File">llms.txt</td>
+        <td data-label="URL"><a href="http://medium.fixture.localhost/llms.txt" rel="noopener noreferrer">http://medium.fixture.localhost/llms.txt</a></td>
+        <td data-label="Status">HTTP 404</td>
+        <td data-label="Size">51 B</td>
+      </tr></tbody>
+  </table>
+</section>
+<section id="warnings" class="card" aria-labelledby="warnings-title">
+  <h2 id="warnings-title">Warnings</h2>
+  <p>No warnings.</p>
+</section>
+<section id="scoring" class="card" aria-labelledby="scoring-title">
+  <h2 id="scoring-title">Scoring rules</h2>
+  <p>pass = 1, partial = 0.5, fail = 0, N/A excluded from the denominator. Score = earned / possible × 100. Grade: A ≥ 90, B 75–89, C 60–74, D 40–59, F &lt; 40.</p>
+  <dl class="meta">
+    <dt>Audit time</dt><dd>6 ms</dd>
+    <dt>User agent</dt><dd>viktor-aeo/0.1.0 (+https://github.com/afistapratama12/viktor-aeo; static audit, no JS)</dd>
+  </dl>
+</section>
+<section id="limits" class="card" aria-labelledby="limits-title">
+  <h2 id="limits-title">Limits of v1</h2>
+  <ul>
+    <li>Static HTML only: pages are read as served. No JavaScript is run, so content added by scripts is not seen.</li>
+    <li>Up to 5 pages per audit, including the home page.</li>
+    <li>The score is a proxy for how ready the site is for AI agents, not a guarantee of how any agent will behave on the site.</li>
+  </ul>
+</section>
+</main>
+<footer class="site-footer"><p>Generated by viktor-AEO v0.1.0. Static audit: no JavaScript was run.</p></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<!-- viktor-AEO web UI. Owner: Frontend engineer. Spec: docs/WEB.md § Web page.
+     No inline script (CSP script-src 'self'): all behaviour lives in /app.js. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="viktor-AEO audits how well a public website can be found, read and used by AI agents. Static checks, no account, runs locally.">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <title>viktor-AEO · Website audit for AI agents</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="app-header no-print">
+    <div class="wrap">
+      <p class="brand"><span class="brand-name">viktor-AEO</span> <span class="brand-tag">Website audit for AI agents</span></p>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <div class="intro no-print">
+      <h1>Can AI agents find, read and use your site?</h1>
+      <p class="lede">Enter a public URL. viktor-AEO reads up to 5 pages as static HTML and scores 12 checks out of 100.</p>
+    </div>
+
+    <form id="audit-form" class="card audit-form no-print" action="/report" method="get" novalidate>
+      <label for="url" class="field-label">Website URL</label>
+      <p id="url-hint" class="hint">For example https://example.com. If you leave out https://, it is added for you.</p>
+      <div class="field-row">
+        <input id="url" name="url" type="text" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false"
+               required maxlength="2048" placeholder="https://example.com" aria-describedby="url-hint url-error">
+        <button id="submit" type="submit" class="btn btn-primary">Audit</button>
+      </div>
+      <p id="url-error" class="field-error" hidden></p>
+      <noscript><p class="hint">JavaScript is off: the form opens the report page directly.</p></noscript>
+    </form>
+
+    <div id="status" class="status no-print" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <section id="state-idle" class="state no-print" aria-labelledby="idle-title">
+      <h2 id="idle-title">What gets checked</h2>
+      <ul class="cat-grid">
+        <li class="card"><h3>Discoverability <span class="pts">25 pts</span></h3><p>llms.txt, robots.txt rules for AI crawlers, and a useful sitemap.xml.</p></li>
+        <li class="card"><h3>Structure <span class="pts">30 pts</span></h3><p>Semantic landmarks, JSON-LD, unique titles and Open Graph, content without JavaScript.</p></li>
+        <li class="card"><h3>Actionability <span class="pts">30 pts</span></h3><p>Public pricing or a next step, deep-linkable docs or FAQ, a machine-readable contact.</p></li>
+        <li class="card"><h3>Trust <span class="pts">15 pts</span></h3><p>HTTPS and canonical URLs, a visible update date and author or organization.</p></li>
+      </ul>
+      <h2>Limits of v1</h2>
+      <ul class="limits">
+        <li>Static HTML only. No JavaScript is run, so content added by scripts is not seen.</li>
+        <li>Up to 5 pages per audit, including the home page.</li>
+        <li>The score is a proxy for how ready a site is for AI agents, not a guarantee of how any agent will behave.</li>
+      </ul>
+    </section>
+
+    <section id="state-loading" class="state card loading no-print" aria-labelledby="loading-title" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <div>
+        <h2 id="loading-title">Fetching pages…</h2>
+        <p class="hint">Reading the home page, key pages, robots.txt, sitemap.xml and llms.txt. This can take up to 30 seconds.
+          <span id="elapsed" class="elapsed" aria-hidden="true"></span></p>
+      </div>
+    </section>
+
+    <section id="state-error" class="state card error-card no-print" aria-labelledby="error-title" hidden>
+      <h2 id="error-title">The audit could not finish</h2>
+      <p id="error-message" class="error-message"></p>
+      <p id="error-hint" class="hint" hidden></p>
+      <div class="actions">
+        <button id="retry" type="button" class="btn btn-primary" hidden>Retry</button>
+        <button id="error-reset" type="button" class="btn">Try another URL</button>
+      </div>
+    </section>
+
+    <section id="state-result" class="state result" aria-labelledby="result-title" hidden>
+      <div class="result-bar card no-print">
+        <div class="result-head">
+          <h2 id="result-title" tabindex="-1">Report</h2>
+          <p id="result-summary" class="result-summary"></p>
+        </div>
+        <div class="actions">
+          <button id="print" type="button" class="btn btn-primary">Print report</button>
+          <button id="dl-json" type="button" class="btn">Download report.json</button>
+          <button id="dl-html" type="button" class="btn">Download report.html</button>
+          <button id="again" type="button" class="btn">Audit another</button>
+        </div>
+      </div>
+      <!-- No allow-scripts: nothing inside the report can run. allow-same-origin lets this page
+           measure the height and print the frame; allow-modals lets print() open. -->
+      <iframe id="report-frame" class="report-frame" title="Audit report" sandbox="allow-same-origin allow-modals"></iframe>
+    </section>
+  </main>
+
+  <footer class="app-footer no-print">
+    <div class="wrap">
+      <p>viktor-AEO runs on your machine. No account, no tracking; only the audited site is contacted.</p>
+    </div>
+  </footer>
+</body>
+</html>

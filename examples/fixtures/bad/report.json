@@ -1,0 +1,252 @@
+{
+  "url": "http://bad.fixture.localhost/",
+  "finalUrl": "http://bad.fixture.localhost/",
+  "generatedAt": "2026-11-29T05:38:41.754Z",
+  "toolVersion": "0.1.0",
+  "score": 20,
+  "grade": "F",
+  "categories": [
+    {
+      "category": "discoverability",
+      "label": "Discoverability",
+      "earned": 10,
+      "possible": 25,
+      "max": 25,
+      "percent": 40
+    },
+    {
+      "category": "structure",
+      "label": "Structure",
+      "earned": 3.5,
+      "possible": 30,
+      "max": 30,
+      "percent": 12
+    },
+    {
+      "category": "actionability",
+      "label": "Actionability",
+      "earned": 5,
+      "possible": 30,
+      "max": 30,
+      "percent": 17
+    },
+    {
+      "category": "trust",
+      "label": "Trust",
+      "earned": 0,
+      "possible": 7,
+      "max": 15,
+      "percent": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "llms-txt",
+      "category": "discoverability",
+      "title": "llms.txt exists and lists key pages",
+      "status": "fail",
+      "weight": 5,
+      "earned": 0,
+      "evidence": [
+        "http://bad.fixture.localhost/llms.txt: HTTP 404"
+      ],
+      "fix": "Publish a plain-text /llms.txt: a '# Site name' heading, a one-line summary, and markdown links to your pricing, docs, FAQ and contact pages.",
+      "severity": "warn"
+    },
+    {
+      "id": "robots-ai",
+      "category": "discoverability",
+      "title": "robots.txt does not block AI crawlers",
+      "status": "pass",
+      "weight": 10,
+      "earned": 10,
+      "evidence": [
+        "no robots.txt (HTTP 404) — all crawlers allowed"
+      ],
+      "fix": "",
+      "severity": "info"
+    },
+    {
+      "id": "sitemap",
+      "category": "discoverability",
+      "title": "sitemap.xml lists important pages",
+      "status": "fail",
+      "weight": 10,
+      "earned": 0,
+      "evidence": [
+        "http://bad.fixture.localhost/sitemap.xml: HTTP 404"
+      ],
+      "fix": "Publish /sitemap.xml (and reference it with a 'Sitemap:' line in robots.txt) listing your home, pricing, docs, FAQ and contact pages.",
+      "severity": "critical"
+    },
+    {
+      "id": "landmarks",
+      "category": "structure",
+      "title": "Semantic landmarks (header, nav, main, one h1)",
+      "status": "fail",
+      "weight": 8,
+      "earned": 0,
+      "evidence": [
+        "0% of landmarks present across 2 page(s)",
+        "home (/): missing header, nav, main, h1",
+        "contact (/contact): missing header, nav, main, h1"
+      ],
+      "fix": "Wrap the site header in <header>, menus in <nav>, the page content in <main>, and give every page exactly one <h1>, so agents can find the main content and skip chrome.",
+      "severity": "warn"
+    },
+    {
+      "id": "json-ld",
+      "category": "structure",
+      "title": "Valid JSON-LD structured data",
+      "status": "fail",
+      "weight": 8,
+      "earned": 0,
+      "evidence": [
+        "no <script type=\"application/ld+json\"> on any fetched page"
+      ],
+      "fix": "Add a JSON-LD block with \"@context\": \"https://schema.org\" describing your Organization/WebSite and main Product or SoftwareApplication (with offers).",
+      "severity": "warn"
+    },
+    {
+      "id": "meta-og",
+      "category": "structure",
+      "title": "Unique title, meta description and Open Graph",
+      "status": "partial",
+      "weight": 7,
+      "earned": 3.5,
+      "evidence": [
+        "home (/): missing og:title, og:description",
+        "contact (/contact): missing og:title, og:description",
+        "duplicate title on 2 pages: \"Nimbus\"",
+        "duplicate description on 2 pages: \"Nimbus — the all-in-one workspace.\""
+      ],
+      "fix": "Give every page its own <title> and meta description, and add og:title and og:description tags so agents and link previews can summarise each page correctly.",
+      "severity": "warn"
+    },
+    {
+      "id": "no-js-content",
+      "category": "structure",
+      "title": "Key content present without JavaScript",
+      "status": "fail",
+      "weight": 7,
+      "earned": 0,
+      "evidence": [
+        "home: 7 chars of visible text without JavaScript, empty #root element",
+        "looks like a client-rendered app shell — agents that don't run JavaScript see an empty page"
+      ],
+      "fix": "Render the main content on the server (SSR or static generation) so the HTML itself contains your product description, prices and contact details.",
+      "severity": "warn"
+    },
+    {
+      "id": "pricing-next-step",
+      "category": "actionability",
+      "title": "Pricing or a clear next step is public",
+      "status": "fail",
+      "weight": 10,
+      "earned": 0,
+      "evidence": [
+        "no pricing page linked from home",
+        "no call-to-action (sign up, get started, book a demo, contact sales) on home"
+      ],
+      "fix": "Add a /pricing page linked from the home page with concrete prices, or at least a clear next step such as \"Get started\" or \"Book a demo\".",
+      "severity": "critical"
+    },
+    {
+      "id": "docs-faq",
+      "category": "actionability",
+      "title": "Docs/FAQ have stable, deep-linkable URLs",
+      "status": "fail",
+      "weight": 10,
+      "earned": 0,
+      "evidence": [
+        "no docs, FAQ or help link on the home page"
+      ],
+      "fix": "Publish docs or an FAQ at a stable URL like /docs or /faq, link it from the home page, and give each section heading an id so answers can be deep-linked.",
+      "severity": "critical"
+    },
+    {
+      "id": "contact",
+      "category": "actionability",
+      "title": "Contact/support is machine-findable",
+      "status": "partial",
+      "weight": 10,
+      "earned": 5,
+      "evidence": [
+        "contact page http://bad.fixture.localhost/contact linked, but no mailto:, tel:, form or email address found"
+      ],
+      "fix": "Add a mailto: or tel: link (or a contact form) to your contact page and footer, so agents can hand users a real way to reach you.",
+      "severity": "warn"
+    },
+    {
+      "id": "https-canonical",
+      "category": "trust",
+      "title": "HTTPS and canonical URLs",
+      "status": "na",
+      "weight": 8,
+      "earned": 0,
+      "evidence": [
+        "localhost — HTTPS not applicable"
+      ],
+      "fix": "",
+      "severity": "info"
+    },
+    {
+      "id": "freshness-author",
+      "category": "trust",
+      "title": "Freshness and author/organization visible",
+      "status": "fail",
+      "weight": 7,
+      "earned": 0,
+      "evidence": [
+        "no date signal (time[datetime], article:*_time, JSON-LD dates, Last-Modified)",
+        "no author or organization signal"
+      ],
+      "fix": "Show who runs the site and when content was updated: add <meta name=\"author\"> or Organization JSON-LD with a name, and a <time datetime> or dateModified on your pages.",
+      "severity": "warn"
+    }
+  ],
+  "pages": [
+    {
+      "role": "home",
+      "url": "http://bad.fixture.localhost/",
+      "finalUrl": "http://bad.fixture.localhost/",
+      "status": 200,
+      "ms": 0,
+      "bytes": 300,
+      "title": "Nimbus"
+    },
+    {
+      "role": "contact",
+      "url": "http://bad.fixture.localhost/contact",
+      "finalUrl": "http://bad.fixture.localhost/contact",
+      "status": 200,
+      "ms": 1,
+      "bytes": 300,
+      "title": "Nimbus"
+    }
+  ],
+  "meta": {
+    "durationMs": 3,
+    "userAgent": "viktor-aeo/0.1.0 (+https://github.com/afistapratama12/viktor-aeo; static audit, no JS)",
+    "isLocal": true,
+    "resources": {
+      "robots": {
+        "url": "http://bad.fixture.localhost/robots.txt",
+        "status": 404,
+        "bytes": 51
+      },
+      "sitemap": {
+        "url": "http://bad.fixture.localhost/sitemap.xml",
+        "status": 404,
+        "bytes": 51
+      },
+      "llms": {
+        "url": "http://bad.fixture.localhost/llms.txt",
+        "status": 404,
+        "bytes": 51
+      }
+    },
+    "warnings": [],
+    "scoring": "pass = 1, partial = 0.5, fail = 0, N/A excluded from the denominator. Score = earned / possible × 100. Grade: A ≥ 90, B 75–89, C 60–74, D 40–59, F < 40."
+  }
+}

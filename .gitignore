@@ -1,0 +1,11 @@
+node_modules
+dist
+report
+/out
+*.log
+.DS_Store
+.vitest
+.env
+.env.*
+coverage
+*.tgz
