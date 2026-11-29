@@ -1,5 +1,6 @@
 /** sitemap (10) — docs/CHECKS.md § Discoverability. */
-import { ARCHIVE_PATTERN, KEY_PAGES } from "../constants.js";
+import { ARCHIVE_PATTERN } from "../constants.js";
+import { keyRoleOfPath } from "./key-pages.js";
 import type { CheckDef } from "../types.js";
 import { describe, outcome, pathOf } from "./util.js";
 
@@ -39,7 +40,7 @@ export const sitemap: CheckDef = {
     const hasHome = locs.some((l) => noSlash(l) === home);
     const keyHits = locs.filter((l) => {
       const p = pathOf(l);
-      return !!p && KEY_PAGES.some((k) => k.path.test(p));
+      return !!p && keyRoleOfPath(p) !== null;
     });
     const archive = locs.filter((l) => ARCHIVE_PATTERN.test(pathOf(l) ?? l)).length;
     const archiveShare = archive / locs.length;

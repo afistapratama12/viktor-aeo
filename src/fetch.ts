@@ -14,6 +14,7 @@ import zlib from "node:zlib";
 import { KEY_PAGES, MAX_BODY_BYTES, MAX_PAGES, REQUEST_TIMEOUT_MS, USER_AGENT } from "./constants.js";
 import { isHtml, parseDocument } from "./parse.js";
 import type { FetchedResource, FetchOptions, PageRole, PageSnapshot, SiteSnapshot } from "./types.js";
+import { isArchivePath, pathMatches, textMatches } from "./checks/key-pages.js";
 import { guardedLookup, isBlockedHostname, isPrivateAddress, systemResolver, type Resolver } from "./url-guard.js";
 
 export type { FetchOptions } from "./types.js";
@@ -210,13 +211,17 @@ export function discoverKeyPages(homeHtml: string, homeUrl: string, limit = MAX_
       continue;
     }
     if ((u.protocol !== "http:" && u.protocol !== "https:") || u.origin !== base.origin) continue;
-    links.push({ url: u, text: (a.textContent ?? "").replace(/\s+/g, " ").trim() });
+    if (isArchivePath(u.pathname)) continue; // tag/category/author/date archives are never key pages
+    const text = (a.textContent ?? "").replace(/\s+/g, " ").trim() || (a.getAttribute("aria-label") ?? "").trim();
+    links.push({ url: u, text });
   }
   const chosen: { role: Exclude<PageRole, "home">; url: string }[] = [];
   const taken = new Set<string>([homeKey]);
   for (const kp of KEY_PAGES) {
     if (chosen.length >= limit) break;
-    const hit = links.find((l) => !taken.has(stripHash(l.url)) && (kp.path.test(l.url.pathname) || kp.text.test(l.text)));
+    // Prefer a path match over a (menu-like, whole-label) text match; document order within each.
+    const free = links.filter((l) => !taken.has(stripHash(l.url)));
+    const hit = free.find((l) => pathMatches(kp.role, l.url.pathname)) ?? free.find((l) => textMatches(kp.role, l.text));
     if (!hit) continue;
     const key = stripHash(hit.url);
     taken.add(key);

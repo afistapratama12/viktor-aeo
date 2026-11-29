@@ -37,16 +37,41 @@ export const CHECKS: { id: CheckId; category: Category; title: string; weight: n
 export const AI_CRAWLERS = ["GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended"] as const;
 
 /**
- * Key page discovery. A home-page link matches a role if its pathname matches `path`
- * OR its visible link text matches `text` (case-insensitive). English + Indonesian.
- * Fetch order (after home): pricing, docs, faq, contact, about — first match each, max MAX_PAGES total.
+ * Key page discovery (docs/CHECKS.md § Fetch 4).
+ * `path`: the FIRST path segment only, optionally after one locale segment (/en/, /id/, /en-us/).
+ * `text`: the WHOLE menu label (already trimmed, ≤ 30 chars, ≤ 4 words — see src/checks/key-pages.ts),
+ * never a word inside a sentence. English + Indonesian. Fetch order: pricing, docs, faq, contact, about.
  */
+const LOCALE = String.raw`(?:[a-z]{2}(?:-[a-z]{2})?/)?`;
+const keyPath = (alts: string) => new RegExp(String.raw`^/${LOCALE}(${alts})(/|\.html?$|$)`, "i");
+const keyText = (alts: string) => new RegExp(String.raw`^(?:${alts})$`, "iu");
+const AND = String.raw`\s*(?:&|and|dan|\+)\s*`;
 export const KEY_PAGES: { role: Exclude<PageRole, "home">; path: RegExp; text: RegExp }[] = [
-  { role: "pricing", path: /\/(pricing|prices|plans|harga|paket)(\/|\.html?$|$)/i, text: /\b(pricing|prices|plans|harga|paket)\b/i },
-  { role: "docs", path: /\/(docs|documentation|dokumentasi|guide|guides|api)(\/|\.html?$|$)/i, text: /\b(docs|documentation|dokumentasi|guides?|api reference)\b/i },
-  { role: "faq", path: /\/(faq|faqs|help|support|bantuan)(\/|\.html?$|$)/i, text: /\b(faq|faqs|help|help center|bantuan)\b/i },
-  { role: "contact", path: /\/(contact|contact-us|kontak|hubungi)(\/|\.html?$|$)/i, text: /\b(contact|contact us|kontak|hubungi kami)\b/i },
-  { role: "about", path: /\/(about|about-us|tentang)(\/|\.html?$|$)/i, text: /\b(about|about us|tentang kami)\b/i },
+  {
+    role: "pricing",
+    path: keyPath("pricing|prices|plans|harga|paket"),
+    text: keyText(String.raw`pricing|prices|plans|pricing plans|plans${AND}pricing|pricing${AND}plans|harga|paket|daftar harga|paket${AND}harga`),
+  },
+  {
+    role: "docs",
+    path: keyPath("docs|documentation|dokumentasi|guide|guides|api"),
+    text: keyText(String.raw`docs|documentation|dokumentasi|guides?|user guide|developer docs|api docs|api reference|api`),
+  },
+  {
+    role: "faq",
+    path: keyPath("faq|faqs|help|support|bantuan"),
+    text: keyText(String.raw`faqs?|help|help cent(?:er|re)|support|support cent(?:er|re)|help${AND}support|knowledge base|bantuan|pusat bantuan|tanya jawab`),
+  },
+  {
+    role: "contact",
+    path: keyPath("contact|contact-us|kontak|hubungi"),
+    text: keyText(String.raw`contact|contact us|contact sales|contact support|get in touch|kontak|kontak kami|hubungi|hubungi kami`),
+  },
+  {
+    role: "about",
+    path: keyPath("about|about-us|tentang"),
+    text: keyText(String.raw`about|about us|tentang|tentang kami`),
+  },
 ];
 
 /** Price-like text in static HTML: "$12", "€9", "Rp 49.000", "IDR 50k", "USD 10", "free plan"/"gratis". */

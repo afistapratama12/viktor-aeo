@@ -1,6 +1,6 @@
 /** llms-txt (5) — docs/CHECKS.md § Discoverability. */
-import { KEY_PAGES } from "../constants.js";
 import type { CheckDef } from "../types.js";
+import { pathMatches } from "./key-pages.js";
 import { describe, looksLikeHtml, outcome, pathOf } from "./util.js";
 
 const ROLES = ["pricing", "docs", "faq", "contact"] as const;
@@ -25,7 +25,7 @@ export const llmsTxt: CheckDef = {
     for (const href of links) {
       const p = pathOf(href, ctx.site.origin);
       if (!p) continue;
-      for (const role of ROLES) if (KEY_PAGES.find((k) => k.role === role)!.path.test(p)) roles.add(role);
+      for (const role of ROLES) if (pathMatches(role, p)) roles.add(role);
     }
     const ev = [
       `${where}: HTTP 200, ${r.bytes} bytes`,
