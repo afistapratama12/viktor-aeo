@@ -31,7 +31,7 @@ export function runChecks(ctx: AuditContext): CheckResult[] {
   });
 }
 
-export function buildReport(site: SiteSnapshot, opts: { now?: Date; startedAt?: number } = {}): Report {
+export function buildReport(site: SiteSnapshot, opts: { now?: Date; startedAt?: number; userAgent?: string } = {}): Report {
   const now = opts.now ?? new Date();
   const ctx = buildContext(site, now);
   const checks = runChecks(ctx);
@@ -56,7 +56,7 @@ export function buildReport(site: SiteSnapshot, opts: { now?: Date; startedAt?: 
     })),
     meta: {
       durationMs: opts.startedAt ? Date.now() - opts.startedAt : 0,
-      userAgent: USER_AGENT,
+      userAgent: opts.userAgent ?? USER_AGENT, // the UA actually sent
       isLocal: site.isLocal,
       resources: { robots: summary(site.robots), sitemap: summary(site.sitemap), llms: summary(site.llms) },
       warnings: site.warnings,
@@ -68,5 +68,5 @@ export function buildReport(site: SiteSnapshot, opts: { now?: Date; startedAt?: 
 export async function audit(url: string, opts: AuditOptions = {}): Promise<Report> {
   const startedAt = Date.now();
   const site = await fetchSite(url, opts);
-  return buildReport(site, { now: opts.now, startedAt });
+  return buildReport(site, { now: opts.now, startedAt, userAgent: opts.userAgent ?? USER_AGENT });
 }

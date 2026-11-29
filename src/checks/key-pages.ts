@@ -17,6 +17,9 @@ const byRole = new Map(KEY_PAGES.map((k) => [k.role, k]));
 /** Year-first dated paths ARCHIVE_PATTERN misses, e.g. /2025/Mar/17/docs/ (named months, or a year segment alone). */
 const DATED_PATH = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:19|20)\d{2}(?:\/|$)/i;
 
+/** Year-first dated path (/2025/…, /2025/Mar/…, /en/2024/05/…): blog posts and date archives. */
+export const isDatedPath = (pathname: string): boolean => DATED_PATH.test(pathname);
+
 /** Tag/category/author/pagination/date archives and dated posts: never key pages. */
 export const isArchivePath = (pathname: string): boolean => ARCHIVE_PATTERN.test(pathname) || DATED_PATH.test(pathname);
 

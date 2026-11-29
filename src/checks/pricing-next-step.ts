@@ -1,6 +1,7 @@
 /** pricing-next-step (10) — docs/CHECKS.md § Actionability. */
 import { CTA_PATTERN, PRICE_PATTERN } from "../constants.js";
 import type { CheckDef } from "../types.js";
+import { commercialSignals, nonCommercialSignal } from "./site-profile.js";
 import { attr, describe, isOkHtml, label, outcome, pageByRole, visibleText } from "./util.js";
 
 /** Text of the first link/button on the page that matches CTA_PATTERN. */
@@ -22,6 +23,15 @@ export const pricingNextStep: CheckDef = {
   run(ctx) {
     const pricing = pageByRole(ctx, "pricing");
     const homeText = visibleText(ctx.home.document);
+    // Strict N/A: no commercial signal at all AND a positive non-commercial/blog signal.
+    if (commercialSignals(ctx, findCta).length === 0) {
+      const nc = nonCommercialSignal(ctx);
+      if (nc) {
+        const ev = [`${nc.kind} site (${nc.detail}, no offers or CTA) — pricing not applicable`];
+        if (PRICE_PATTERN.test(homeText)) ev.push(`home quotes a price ("${priceSnippet(homeText)}") but has no pricing page, offer or CTA`);
+        return outcome("na", ev);
+      }
+    }
     if (pricing) {
       const pText = isOkHtml(pricing) ? visibleText(pricing.document) : "";
       const where = PRICE_PATTERN.test(pText) ? { l: label(pricing), t: pText } : PRICE_PATTERN.test(homeText) ? { l: "home", t: homeText } : null;

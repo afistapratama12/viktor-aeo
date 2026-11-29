@@ -120,6 +120,12 @@ Weights/titles are in `CHECKS` (constants.ts). Status rules:
 7. `freshness-author`: dates more than 1 day after `ctx.now` are ignored; the 24-month cutoff uses calendar months (UTC). Hidden interstitials (hidden, aria-hidden, inline display:none/visibility:hidden on the element or an ancestor) don't count.
 8. `meta-og`, `landmarks`, `json-ld` judge only pages that returned 200 + HTML; failed key pages are ignored there.
 
+## Strict N/A for non-commercial and documentation sites (v1.1, user decision)
+
+- `pricing-next-step` is **na** only when BOTH hold. (a) No commercial signal: no pricing key page (including a failed one), no `CTA_PATTERN` link/button on home, and no JSON-LD Offer/AggregateOffer/Product/SoftwareApplication on any fetched page (nested included). Price text on home alone is not a commercial signal. (b) A non-commercial signal: TLD .gov/.edu/.mil/.go.id/.ac.id (or .gov.xx/.edu.xx/.ac.xx), JSON-LD GovernmentOrganization/EducationalOrganization/NGO, JSON-LD Blog/BlogPosting, or ≥ 50% dated URLs in a sitemap urlset. Evidence states the reason.
+- `docs-faq`: when no docs/faq page is in `pages` and the site itself is documentation (host starts with docs./developer./developers./help./support., or home has a top-level/@graph TechArticle), home is evaluated as the docs page with the usual heading-anchor rule. Headings are never used to detect a docs site.
+- Known limitation: any CTA, even off-site (e.g. "Sponsor & subscribe" → GitHub Sponsors), blocks na.
+
 ## Fixtures (`fixtures/good|medium|bad`, owner Lead)
 
 Served by `scripts/serve-fixtures.ts` on localhost (so `https-canonical` is N/A; possible = 92). `{{ORIGIN}}` in any served text file is replaced with the server origin. Expected results the checks must reproduce:
