@@ -2,6 +2,8 @@
 
 **Lighthouse for AI agents.** One command audits a public website and tells you how well an AI agent (Claude, ChatGPT, Perplexity, Cursor…) can find, understand, trust and act on it, with a 0–100 score, a grade, and a concrete fix for every finding.
 
+**Live demo:** [viktor-aeo.vercel.app](https://viktor-aeo.vercel.app) (public mode; up to 10 audits per minute per visitor).
+
 > **What it is and isn't.** viktor-AEO is a *static* auditor: it reads public HTML, headers, `robots.txt`, `sitemap.xml` and `llms.txt` and checks them against 12 rules. It does **not** run or simulate an AI agent, does not render JavaScript, and a good score does **not** guarantee that any agent will succeed on your site or cite it.
 
 ```console
@@ -88,6 +90,10 @@ flowchart LR
 - `src/types.ts`: the report contract shared by every layer.
 - `src/checks/*`: pure functions of an `AuditContext`, deterministic (`now` is injected) and unit-tested with inline HTML.
 - `fixtures/good|medium|bad`: three static sites, served locally, with expected results per check (see the table in docs/CHECKS.md).
+
+## Deploy (Vercel)
+
+The live demo runs on Vercel Functions with the same core as the CLI: `vercel.json` builds `dist/` with our own `tsc`, serves `web/` statically, and exposes `api/audit.js`, `api/health.js` and `api/report.js` (with a `/report` rewrite). Public mode is hard-wired there, so localhost, private, link-local/metadata and non-80/443 targets are always refused, including after redirects and DNS resolution. Limits per function instance: 2 audits in flight, 10 audits per IP per minute, 30 s per audit. Details: [docs/WEB.md](docs/WEB.md#vercel-deployment).
 
 ## Limits (v1)
 
