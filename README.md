@@ -116,6 +116,7 @@ On localhost the HTTPS check is N/A, so these scores are out of 92 possible poin
 
 - `npm run demo` writes `examples/fixtures/<name>/report.{json,html}`.
 - `npm run sample` regenerates `examples/sample-report.html` from `examples/sample-report.json` (a realistic 61/C report).
+- Production screenshots: [desktop](examples/screenshots/web-prod-desktop.png) · [360 px](examples/screenshots/web-prod-360.png)
 - Screenshots: [web result](examples/screenshots/web-result-desktop.png) · [web at 360 px](examples/screenshots/web-result-360.png) · [web idle](examples/screenshots/web-idle-desktop.png) · [error state](examples/screenshots/web-error-desktop.png) · [report desktop](examples/screenshots/desktop-1280.png) · [report 360 px](examples/screenshots/mobile-360.png) · [print PDF](examples/screenshots/print.pdf)
 
 To try the web UI on the fixtures: run `npm run serve:fixtures` in one terminal and `npm run dev:local` in another, then open http://127.0.0.1:4100 and audit `http://localhost:4101/` (good), `:4102` (medium) or `:4103` (bad).
