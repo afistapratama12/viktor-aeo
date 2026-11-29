@@ -27,7 +27,9 @@ describe("report renderer", () => {
     expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">');
     expect(html).toContain("@media print");
     expect(html).not.toMatch(/<script[\s>]/i);
-    expect(html).not.toMatch(/<(link|iframe|img|object|embed)\b/i);
+    expect(html).not.toMatch(/<(iframe|img|object|embed)\b/i);
+    // The only <link> is the empty inline icon (no /favicon.ico request when served at /report).
+    expect(html.match(/<link\b[^>]*>/gi)).toEqual(['<link rel="icon" href="data:,">']);
   });
 
   it("shows the score, grade and all 12 check titles", () => {
@@ -66,7 +68,7 @@ describe("report renderer", () => {
     report.url = "javascript:alert(1)";
     report.finalUrl = "data:text/html,<script>alert(1)</script>";
     const html = renderHtml(report);
-    expect(html).not.toMatch(/href="(javascript|data):/i);
+    expect(html).not.toMatch(/<a\b[^>]*href="(javascript|data):/i);
     expect(html).toContain("javascript:alert(1)");
   });
 
@@ -100,7 +102,7 @@ describe("report renderer", () => {
         expect(value, `src="${value}"`).not.toMatch(/^(https?:)?\/\//i);
         continue;
       }
-      if (value.startsWith("#")) continue;
+      if (value.startsWith("#") || value === "data:,") continue;
       const ok = value === origin || value.startsWith(`${origin}/`);
       expect(ok, `href="${value}" must point at the audited site`).toBe(true);
     }

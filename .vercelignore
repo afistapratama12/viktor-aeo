@@ -1,0 +1,10 @@
+.git
+node_modules
+dist
+report
+examples
+test
+fixtures
+docs
+.github
+*.log

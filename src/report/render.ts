@@ -30,6 +30,8 @@ export function renderHtml(report: Report): string {
     `<meta charset="utf-8">`,
     `<meta name="viewport" content="width=device-width, initial-scale=1">`,
     `<meta name="referrer" content="no-referrer">`,
+    // Empty inline icon: stops browsers requesting /favicon.ico when the report is served at /report.
+    `<link rel="icon" href="data:,">`,
     `<title>${esc(title)}</title>`,
     `<style>${CSS}</style>`,
     "</head>",

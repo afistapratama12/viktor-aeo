@@ -25,7 +25,9 @@ interface Lib {
   urlFromSearch(search: string): string | null;
   searchFor(url: string | null): string;
   fileStem(report: { url: string; finalUrl: string; generatedAt: string }): string;
-  describeError(status: number, body: unknown): { message: string; hint: string | null; retry: boolean };
+  describeError(status: number, body: unknown, retryAfter?: unknown): { message: string; hint: string | null; retry: boolean };
+  parseRetryAfter(value: unknown, now?: number): number | null;
+  formatWait(seconds: number): string;
   summaryText(report: { score: number; grade: string; finalUrl: string }): string;
 }
 const libPath = new URL("../web/lib.js", import.meta.url).href;
@@ -148,8 +150,53 @@ describe("web helpers (web/lib.js)", () => {
     expect(busy.hint).toMatch(/retry/i);
     expect(lib.describeError(502, { error: "unreachable", message: "x returned 403" })).toMatchObject({ message: "x returned 403", retry: true });
     expect(lib.describeError(400, { error: "invalid_url", message: "Not a valid URL" })).toEqual({ message: "Not a valid URL", hint: null, retry: false });
-    expect(lib.describeError(500, null).message).toMatch(/HTTP 500/);
-    expect(lib.describeError(0, null).retry).toBe(true);
+    expect(lib.describeError(500, null).message).toBe("Something went wrong while auditing this site.");
+    expect(lib.describeError(418, null).message).toMatch(/HTTP 418/);
+    const offline = lib.describeError(0, null);
+    expect(offline.retry).toBe(true);
+    expect(offline.hint).not.toMatch(/npm|localhost|127\.0\.0\.1/);
+  });
+
+  it("uses Retry-After for 429 and reads well without a JSON body", () => {
+    expect(lib.describeError(429, { error: "rate_limited", message: "Too many audits from your network." }, "20")).toEqual({
+      message: "Too many audits from your network.",
+      hint: "Wait about 20 seconds, then retry.",
+      retry: true,
+    });
+    expect(lib.describeError(429, null, "90").hint).toBe("Wait about 2 minutes, then retry.");
+    expect(lib.describeError(429, { message: "Busy", retryAfter: 1 }).hint).toBe("Wait about 1 second, then retry.");
+    expect(lib.describeError(429, null, "soon")).toMatchObject({ message: "Too many audits are running right now.", hint: "Wait a few seconds, then retry." });
+    const timeout = lib.describeError(504, null);
+    expect(timeout).toMatchObject({ message: "The audit took too long and was stopped.", retry: true });
+    expect(timeout.hint).toMatch(/30-second limit/);
+    expect(lib.describeError(504, { error: "timeout", message: "The audit took longer than 30 s." }).message).toBe("The audit took longer than 30 s.");
+  });
+
+  it("parses Retry-After as seconds or an HTTP date", () => {
+    const now = Date.parse("2026-11-29T10:00:00Z");
+    expect(lib.parseRetryAfter("30", now)).toBe(30);
+    expect(lib.parseRetryAfter("0", now)).toBe(1);
+    expect(lib.parseRetryAfter("Sun, 29 Nov 2026 10:01:00 GMT", now)).toBe(60);
+    expect(lib.parseRetryAfter(null, now)).toBeNull();
+    expect(lib.parseRetryAfter("later", now)).toBeNull();
+    expect(lib.formatWait(45)).toBe("45 seconds");
+    expect(lib.formatWait(61)).toBe("2 minutes");
+  });
+});
+
+describe("works on a plain static host (Vercel CDN)", () => {
+  it("references only root-relative or relative same-site paths, never the local dev server", () => {
+    for (const source of [html, appJs, libJs, css]) {
+      expect(source).not.toMatch(/127\.0\.0\.1|:4100|npm run|runs on your machine/i);
+    }
+    const paths = [...html.matchAll(/\b(?:src|href|action)="([^"#][^"]*)"/g)].map((m) => m[1]);
+    expect(paths.sort()).toEqual(["/app.js", "/report", "/styles.css", "data:,"]);
+    expect([...appJs.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1])).toEqual(["./lib.js"]);
+  });
+
+  it("keeps the no-JS fallback: GET /report with a url field", () => {
+    expect(html).toMatch(/<form[^>]*action="\/report"[^>]*method="get"/);
+    expect(html).toMatch(/<input[^>]*name="url"/);
   });
 });
 

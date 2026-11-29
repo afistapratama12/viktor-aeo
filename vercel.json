@@ -1,0 +1,24 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "web",
+  "cleanUrls": false,
+  "functions": {
+    "api/*.js": { "maxDuration": 60 }
+  },
+  "rewrites": [{ "source": "/report", "destination": "/api/report" }],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "x-content-type-options", "value": "nosniff" },
+        { "key": "referrer-policy", "value": "no-referrer" },
+        { "key": "cross-origin-opener-policy", "value": "same-origin" },
+        {
+          "key": "content-security-policy",
+          "value": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
+        }
+      ]
+    }
+  ]
+}

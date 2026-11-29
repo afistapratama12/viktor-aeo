@@ -55,26 +55,67 @@ export function fileStem(report) {
   return `viktor-aeo-${safe || "report"}`;
 }
 
-const HINTS = {
-  429: "The server is already running other audits. Wait a few seconds, then retry.",
-  502: "The site could not be fetched or refused the request. Check the address, or retry in a minute.",
-  504: "The site was too slow to answer within 30 seconds. Retry later.",
-  0: "Could not reach the viktor-AEO server. Check that it is still running (npm run dev), then retry.",
+/** Shown when the response has no usable JSON `message` (e.g. a platform error page). */
+const FALLBACK_MESSAGES = {
+  0: "Could not reach viktor-AEO.",
+  429: "Too many audits are running right now.",
+  500: "Something went wrong while auditing this site.",
+  502: "The site could not be fetched.",
+  503: "viktor-AEO is temporarily unavailable.",
+  504: "The audit took too long and was stopped.",
 };
+
+const HINTS = {
+  0: "Check your internet connection, then retry.",
+  502: "The site may be down or blocking automated requests. Check the address, or retry in a minute.",
+  503: "Retry in a minute.",
+  504: "Slow sites can hit the 30-second limit. Retry in a minute, or audit a faster page of the same site.",
+};
+
+/**
+ * Seconds to wait from a Retry-After value: delay-seconds or an HTTP date (RFC 9110).
+ * @param {unknown} value header string or number
+ * @param {number} [now] epoch ms, for tests
+ * @returns {number | null} whole seconds ≥ 1, or null when absent/invalid
+ */
+export function parseRetryAfter(value, now = Date.now()) {
+  if (value === null || value === undefined || value === "") return null;
+  const text = String(value).trim();
+  let seconds = null;
+  if (/^\d+$/.test(text)) seconds = Number(text);
+  else {
+    const at = Date.parse(text);
+    if (Number.isFinite(at)) seconds = Math.ceil((at - now) / 1000);
+  }
+  if (seconds === null || !Number.isFinite(seconds)) return null;
+  return Math.min(Math.max(seconds, 1), 24 * 3600);
+}
+
+/** "20 seconds", "1 minute", "3 minutes". */
+export function formatWait(seconds) {
+  if (seconds < 60) return `${seconds} second${seconds === 1 ? "" : "s"}`;
+  const minutes = Math.ceil(seconds / 60);
+  return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+}
 
 /**
  * Turn an API error into what the page shows.
  * @param {number} status HTTP status, 0 = network failure
  * @param {unknown} body parsed JSON body or null
+ * @param {unknown} [retryAfter] Retry-After header value (or body.retryAfter)
  * @returns {{ message: string, hint: string | null, retry: boolean }}
  */
-export function describeError(status, body) {
-  const apiMessage =
-    body && typeof body === "object" && typeof body.message === "string" && body.message.trim() ? body.message.trim() : null;
+export function describeError(status, body, retryAfter = null) {
+  const obj = body && typeof body === "object" ? /** @type {Record<string, unknown>} */ (body) : null;
+  const apiMessage = obj && typeof obj.message === "string" && obj.message.trim() ? obj.message.trim() : null;
   const message =
-    apiMessage ??
-    (status === 0 ? "The request did not reach the server." : `Unexpected error from the server (HTTP ${status}).`);
-  const hint = HINTS[status] ?? null;
+    apiMessage ?? FALLBACK_MESSAGES[status] ?? `Unexpected error from viktor-AEO (HTTP ${status}).`;
+
+  let hint = HINTS[status] ?? null;
+  if (status === 429) {
+    const wait = parseRetryAfter(retryAfter ?? obj?.retryAfter ?? null);
+    hint = wait ? `Wait about ${formatWait(wait)}, then retry.` : "Wait a few seconds, then retry.";
+  }
   return { message, hint, retry: hint !== null };
 }
 

@@ -119,16 +119,16 @@ async function runAudit(url, { push = true } = {}) {
   inFlight = null;
 
   if (!res.ok || !body || typeof body.html !== "string" || !body.report) {
-    finishError(res.ok ? 500 : res.status, body);
+    finishError(res.ok ? 500 : res.status, body, res.headers.get("retry-after"));
     return;
   }
   finishSuccess(body);
 }
 
-function finishError(code, body) {
+function finishError(code, body, retryAfter = null) {
   inFlight = null;
   stopTimer();
-  const view = describeError(code, body);
+  const view = describeError(code, body, retryAfter);
   $("error-message").textContent = view.message;
   const hint = $("error-hint");
   hint.textContent = view.hint ?? "";

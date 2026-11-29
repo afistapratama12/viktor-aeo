@@ -24,6 +24,7 @@ No login, no DB, no API keys, no LLM. Binds to `127.0.0.1` by default (`HOST`/`P
 | 413 | `{ error: "too_large", message }` | body > 2 KB |
 | 415 | `{ error: "unsupported_media_type", message }` | content-type isn't JSON |
 | 429 | `{ error: "busy", message }` | 2 audits already in flight; rejected immediately, no queue |
+| 429 | `{ error: "rate_limited", message, retryAfter }` + `Retry-After` | Vercel only: more than 10 audits per client IP per 60 s, per function instance |
 | 502 | `{ error: "unreachable", message, status }` | `AuditError` from fetch (unreachable, 403, 429, 5xx); `message` as-is |
 | 504 | `{ error: "timeout", message }` | whole audit > 30 s. The slot stays taken until the audit really ends, so at most 2 ever run; v1 has no cancellation (`AbortSignal`), the audit is bounded by per-request timeouts |
 | 500 | `{ error: "internal", message }` | anything else; no stack traces in the body |
@@ -60,3 +61,9 @@ Optional no-JS path: `GET /report?url=…` returns `renderHtml(report)` directly
 - `test/web.test.ts` (Lead): parity between CLI/core and the API on all 3 fixtures, plus API error codes. The security cases are gated on `URL_GUARD_STUB === false`.
 - Full-stack: `test/url-guard.test.ts` (IPv4/IPv6/mapped/metadata/hostname cases, using an injected resolver), plus server limit tests (413/415/429).
 - Frontend: `test/web-page.test.ts` (the static checks: label, aria-live, no external URLs, no inline script under the CSP).
+
+## Vercel deployment
+
+- `vercel.json`: `buildCommand: npm run build` (our own `tsc` → `dist/`; Vercel's TypeScript builder doesn't support TypeScript 7), static `web/` as `outputDirectory`, functions `api/audit.js`, `api/health.js`, `api/report.js` (one-line re-exports of `dist/vercel.js`), rewrite `/report` → `/api/report`, `maxDuration` 60 s, security headers on every path.
+- Public mode is hard-wired in `src/vercel.ts`: it never reads env, so `VIKTOR_AEO_ALLOW_LOCAL` has no effect there.
+- Limits are per function instance (Fluid compute shares instances): ≤ 2 audits in flight, 10 audits / 60 s per client IP, 30 s audit deadline, 2 KB body. On the Hobby plan, exceeding usage limits pauses the deployment instead of billing.

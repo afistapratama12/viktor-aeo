@@ -30,6 +30,8 @@ export class AuditError extends Error {
   constructor(
     message: string,
     public readonly status?: number,
+    /** "blocked": the home page (or one of its redirects) points to a local/private address. */
+    public readonly code?: "blocked",
   ) {
     super(message);
     this.name = "AuditError";
@@ -248,7 +250,7 @@ export function sitemapFromRobots(robotsBody: string, origin: string): string | 
 function homeError(url: string, r: FetchedResource): AuditError {
   const s = r.status;
   const text = http.STATUS_CODES[s] ?? "";
-  if (s === 0) return new AuditError(`Could not reach ${url}: ${r.error ?? "network error"}`, 0);
+  if (s === 0) return new AuditError(`Could not reach ${url}: ${r.error ?? "network error"}`, 0, r.error?.startsWith("blocked:") ? "blocked" : undefined);
   if (s === 403) return new AuditError(`${url} returned 403 Forbidden — the site blocks automated requests. Nothing to audit.`, s);
   if (s === 429) return new AuditError(`${url} returned 429 Too Many Requests — rate limited. Try again later (Retry-After: ${r.headers["retry-after"] ?? "not given"}).`, s);
   if (s >= 500) return new AuditError(`${url} returned ${s} ${text} — the server failed to respond. Try again later.`.replace("  ", " "), s);
